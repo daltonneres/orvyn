@@ -183,3 +183,32 @@ details.novo>.fgrid{padding:18px;margin:0}
 /* Botão Ver o site */
 .site-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:11px 14px;border-radius:10px;background:rgba(167,139,250,.14);border:1.5px solid rgba(167,139,250,.5);color:var(--brand);font:600 14px var(--body);text-decoration:none;transition:background .15s,color .15s}
 .site-btn:hover,.site-btn:focus-visible{background:var(--lime);border-color:var(--lime);color:#1C1338}
+
+/* Vendas: serviços e mensagens prontas */
+.disparo{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;margin-bottom:18px}
+.disparo>b{display:block;font:700 13px var(--display);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.disparo .fgrid{margin-bottom:6px}
+.msg-prev{white-space:pre-wrap;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 4px}
+
+/* Importar serviços */
+.imp-body{padding:18px;display:flex;flex-direction:column;gap:10px}
+.imp-body textarea.input{grid-column:auto;min-height:150px}
+.imp-msg{color:var(--accent);font-weight:600}
+.imp-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;align-items:center}
+
+/* Pix */
+.pix-card{margin-bottom:16px;max-width:640px}
+.pix-key{font:600 15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);word-break:break-all}
+
+.stamp-val{white-space:normal;text-align:right;max-width:55%}
+
+/* Calendário da agenda */
+.cal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:18px;max-width:760px}
+.cal-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;text-transform:capitalize}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-grid small{color:var(--soft)}
+.cal-dia{min-height:58px;padding:4px 2px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cal-dia.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cal-dia.passou{opacity:.45}
+.cal-dia i{font:600 10px var(--body);color:var(--soft)}
+.cal-dia i.livre{background:var(--lime);color:#1C1338;border-radius:8px;padding:0 4px}

@@ -11,9 +11,70 @@
   const STATUS = { novo: 'Novo', contatado: 'Contatado', agendado: 'Agendado', concluido: 'Concluído', perdido: 'Perdido' };
   const PST = { andamento: 'Em andamento', aguardando: 'Aguardando', concluido: 'Concluído' };
   const PCLS = { andamento: 'contatado', aguardando: 'novo', concluido: 'concluido' };
-  const PESSOAS = { guilherme: 'Guilherme', dalton: 'Dalton', ambos: 'Os dois' };
-  const EQUIPE = { 'guilherme.souza@orvyn.com': 'guilherme', 'dalton.neres@orvyn.com': 'dalton' };
-  const COLS = ['leads', 'clientes', 'projetos', 'portfolio', 'financeiro', 'agenda', 'feedbacks'];
+  const PESSOAS = { guilherme: 'Guilherme', dalton: 'Dalton', ambos: 'Os dois', vendas: 'Vendas' };
+  const EQUIPE = { 'oguilhermedsn@orvyn.com': 'guilherme', 'daltonjoseneres7@gmail.com': 'dalton' };
+  /* Acesso de vendas: qualquer e-mail que NÃO esteja em EQUIPE entra com acesso restrito (sem projetos, portfólio, feedbacks e financeiro).
+     Para mostrar o nome da pessoa no painel, acrescente o e-mail aqui. */
+  const VENDAS = { 'acesso.maria17@gmail.com': 'Maria' };
+  const VIEWS_VENDAS = ['inicio', 'leads', 'clientes', 'servicos', 'mensagens', 'agenda', 'comissoes', 'pix'];
+  /* Regra de comissão da vendedora: 30% por venda e bônus ao passar de 10 vendas no mês */
+  const COM = { pct: 30, bonusMais: 10, bonus: 100 };
+  const PIXT = { cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', tel: 'Telefone', aleatoria: 'Chave aleatória' };
+  const COLS_TODAS = ['leads', 'clientes', 'projetos', 'portfolio', 'financeiro', 'agenda', 'feedbacks', 'servicos', 'mensagens', 'vendas', 'pix'];
+  const COLS_VENDAS = ['leads', 'clientes', 'agenda', 'servicos', 'mensagens', 'vendas', 'pix'];
+  const MCAT = { abordagem: 'Primeira abordagem', followup: 'Follow-up', agendamento: 'Agendamento', proposta: 'Proposta', posvenda: 'Pós-venda', outro: 'Outra' };
+  const SERV_PADRAO = [
+    { nome: 'Site Institucional com Painel Administrativo', descricao: 'Site completo, responsivo e personalizado, com painel administrativo, área de login, integração com Firebase e chatbot.', valor: 'R$ 600,00 único + R$ 95,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Landing Page', descricao: 'Página única e objetiva, focada em conversão (ex.: divulgar um curso ou produto). Mensalidade de suporte à parte.', valor: 'R$ 290,00 único + R$ 32,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Desenvolvimento de Sites', descricao: 'Sites modernos, rápidos e responsivos, focados em conversão e presença digital.', valor: 'R$ 577,50 único + R$ 54,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Sistemas Web', descricao: 'APIs, dashboards e sistemas completos sob medida.', valor: 'R$ 418,00 único + R$ 60,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Desenvolvimento de Games', descricao: 'Criação de jogos web e experiências interativas com foco em engajamento.', valor: 'R$ 320,50 único + R$ 19,90/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Automação & Chatbots', descricao: 'Automação de atendimentos e processos com integração ao WhatsApp.', valor: 'R$ 270,00 único + R$ 39,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Design & Identidade Visual', descricao: 'Criação de artes, banners, posts e identidade visual profissional.', valor: 'R$ 100,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Banco de Dados', descricao: 'Estruturação, otimização e manutenção de bancos de dados seguros.', valor: 'R$ 242,00 único + R$ 59,90/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Coleta de Leads', descricao: 'Captação inteligente com formulários, WhatsApp e automações.', valor: 'R$ 150,00 único + R$ 21,90/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Recuperação de iPhone', descricao: 'Suporte para desbloqueio, recuperação de acesso e reset com segurança.', valor: 'R$ 32,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Remoção de Vírus', descricao: 'Limpeza completa de vírus e malwares, com ou sem formatação.', valor: 'R$ 20,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Desbloqueio Android', descricao: 'Recuperação de acesso em aparelhos bloqueados por conta Google.', valor: 'R$ 30,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Formatação Completa', descricao: 'Instalação do Windows, drivers, Office e otimização total do sistema.', valor: 'R$ 84,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'E-Commerce Digital', descricao: 'Uma infraestrutura completa para vender, gerenciar e integrar um negócio no ambiente digital.', valor: 'R$ 1.640,00 único + R$ 84,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Estratégia Digital & Captação de Leads', descricao: 'Estruturar a presença digital da empresa, ampliar seu alcance, fortalecer seu posicionamento e criar um processo organizado para transformar atenção em oportunidades de negócio.', valor: 'R$ 29,90/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Story Maker (Pacote de Stories)', descricao: 'Criação de stories para Instagram com a identidade da marca: pacote com 5 stories, em artes estáticas ou animadas.', valor: 'R$ 80,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Story Maker Mensal', descricao: 'Produção mensal de 15 stories com linha visual da marca, prontos para postar.', valor: 'R$ 220,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Videomaker: Reels e Vídeos Curtos', descricao: 'Captação e edição de vídeo curto (até 60 segundos) para Reels, TikTok e Shorts, com legendas e trilha.', valor: 'R$ 150,00 por vídeo', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Videomaker Mensal', descricao: 'Pacote mensal de 6 vídeos curtos captados e editados, com legendas, trilha e formato de cada rede.', valor: 'R$ 560,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Vídeo Institucional', descricao: 'Vídeo de apresentação da empresa com roteiro, captação, edição e trilha (até 2 minutos).', valor: 'R$ 450,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Cartão Digital / Link na Bio', descricao: 'Página única com seus links, WhatsApp, redes e serviços, ideal para a bio do Instagram.', valor: 'R$ 90,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Cardápio Digital com QR Code', descricao: 'Cardápio online para restaurantes e lanchonetes, fácil de atualizar, com QR Code para as mesas e pedido por WhatsApp.', valor: 'R$ 150,00 único + R$ 25,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Google Meu Negócio', descricao: 'Criação e otimização do perfil da empresa para aparecer no Google e no Maps.', valor: 'R$ 120,00 único', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Manutenção e Suporte de Site', descricao: 'Atualizações, correções, backup e suporte contínuo para o seu site.', valor: 'R$ 49,00/mês', prazo: '', inclui: '', resp: 'dalton' },
+    { nome: 'Post para feed (Instagram/Facebook)', descricao: 'Design gráfico.', valor: 'R$ 29,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Stories (arte única)', descricao: 'Design gráfico.', valor: 'R$ 14,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Carrossel (até 8 slides)', descricao: 'Design gráfico.', valor: 'R$ 49,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Thumbnail do YouTube', descricao: 'Design gráfico.', valor: 'R$ 19,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Banner (YouTube, Facebook ou LinkedIn)', descricao: 'Design gráfico.', valor: 'R$ 24,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Logo e identidade visual', descricao: 'Design gráfico.', valor: 'R$ 129,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Cartaz / flyer / panfleto', descricao: 'Design gráfico.', valor: 'R$ 49,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Cardápio / tabela de preços', descricao: 'Design gráfico.', valor: 'R$ 39,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Corte para Reels/Shorts (até 60s)', descricao: 'Edição de vídeo.', valor: 'R$ 49,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Vídeo editado (até 3 min)', descricao: 'Edição de vídeo.', valor: 'R$ 129,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Legendas e sincronia com o áudio (por minuto)', descricao: 'Legendas sincronizadas ao ritmo do áudio.', valor: 'R$ 40,00 por minuto', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Logo animado (15 seg)', descricao: 'Motion design.', valor: 'R$ 99,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Arte animada para post', descricao: 'Motion design.', valor: 'R$ 49,90', prazo: '', inclui: '', resp: 'guilherme' },
+    { nome: 'Vídeo com mascote 3D e transições', descricao: 'Motion design.', valor: 'R$ 149,90', prazo: '', inclui: '', resp: 'guilherme' }
+  ];
+
+  const MSG_PADRAO = [
+    { titulo: 'Primeira abordagem', categoria: 'abordagem', texto: 'Olá, {nome}! Tudo bem? Aqui é {atendente}, da Orvyn, uma agência de design e desenvolvimento. Acredito que podemos ajudar o seu negócio com {servico}. Posso te contar rapidinho como funciona?' },
+    { titulo: 'Abordagem curta', categoria: 'abordagem', texto: 'Oi, {nome}! Sou {atendente}, da Orvyn. Trabalhamos com {servico} para quem quer sair do lugar comum. Posso te mandar alguns exemplos?' },
+    { titulo: 'Follow-up 1 (sem resposta)', categoria: 'followup', texto: 'Oi, {nome}! Passando para saber se você viu a minha mensagem sobre {servico}. Se fizer sentido, te mando exemplos de projetos nossos. Sem compromisso!' },
+    { titulo: 'Follow-up final', categoria: 'followup', texto: '{nome}, não quero ser insistente, então vou deixar a porta aberta: se {servico} voltar a ser prioridade, é só me chamar por aqui. Um abraço da Orvyn!' },
+    { titulo: 'Convite para conversa', categoria: 'agendamento', texto: '{nome}, que tal um bate-papo rápido de 15 minutos com o Guilherme e o Dalton, por chamada de vídeo, para entender o que você precisa em {servico}? Me diz um dia e horário que fique bom para você.' },
+    { titulo: 'Envio de proposta', categoria: 'proposta', texto: '{nome}, segue a proposta de {servico} que montamos para você. Qualquer dúvida, estou por aqui. Posso te ligar para explicar os detalhes?' },
+    { titulo: 'Pedido de feedback', categoria: 'posvenda', texto: 'Olá, {nome}! Aqui é {atendente}, da Orvyn. A sua opinião é muito importante para a gente: como foi trabalhar com a Orvyn? Responda por aqui mesmo, em poucas palavras, e se puder dê uma nota de 1 a 5. Obrigado!' },
+    { titulo: 'Reativar contato antigo', categoria: 'followup', texto: 'Oi, {nome}! Faz um tempo que conversamos. Passando para saber como estão as coisas e se {servico} ainda faz sentido para você. A Orvyn está com agenda aberta!' }
+  ];
+  const aplicaVars = (t, v) => String(t || '').replace(/\{nome\}/g, v.nome || '').replace(/\{servico\}/g, v.serv || 'o que você precisa').replace(/\{atendente\}/g, v.atendente || '');
   const FORIGEM = { whatsapp: 'WhatsApp', reuniao: 'Reunião', instagram: 'Instagram', email: 'E-mail', outro: 'Outro' };
   const PTYPES = { identidade: 'Identidade visual', landing: 'Landing page', site: 'Site', sistema: 'Sistema', app: 'App', video: 'Vídeo', social: 'Social media', outro: 'Outro' };
   const catLabel = p => p.categoria === 'outro' && p.categoriaOutro ? 'Outro: ' + p.categoriaOutro : (PTYPES[p.categoria] || p.categoria || 'Projeto');
@@ -58,12 +119,13 @@
   $('#btnLogout').onclick = () => D.signOut();
 
   /* ---------- estado e menu ---------- */
-  let pf = 'todos', q = '', openNew = false, view = 'inicio', filter = 'todos', mine = true, mes = hoje().slice(0, 7), eu = null, nome = '', unsubs = [];
-  let data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [] };
+  let papel = 'socio', disp = { nome: '', tel: '', serv: '' }, pf = 'todos', q = '', openNew = false, view = 'inicio', filter = 'todos', mine = true, mes = hoje().slice(0, 7), eu = null, nome = '', unsubs = [];
+  let data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [] };
   setInterval(() => { const clock = $('#panelClock'); if (clock) clock.textContent = new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' }); }, 60000);
   const menu = $('#sidebarMenu'), toggle = $('#navToggle');
   toggle.onclick = () => { menu.classList.toggle('open'); toggle.classList.toggle('open') };
   const go = (v, f) => {
+    if (papel === 'vendas' && !VIEWS_VENDAS.includes(v)) v = 'inicio';
     view = v; if (f) filter = f;
     $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     menu.classList.remove('open'); toggle.classList.remove('open');
@@ -72,16 +134,16 @@
   $$('.nav-btn').forEach(b => b.onclick = () => go(b.dataset.view));
 
   /* ---------- peças ---------- */
-  const mineOf = a => mine && eu ? a.filter(x => !x.resp || x.resp === eu || x.resp === 'ambos') : a;
+  const mineOf = a => mine && eu ? a.filter(x => !x.resp || x.resp === eu || x.resp === 'ambos' || x.por === eu) : a;
   const by = s => data.leads.filter(l => l.status === s);
   const quem = r => PESSOAS[r] || '';
   const head = (t, d, chips) => `<header class="view-header"><div class="view-heading"><div><h1 class="view-title">${t}</h1><p class="view-desc">${d}</p></div><time id="panelClock" class="panel-clock">${new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' })}</time></div></header>` +
     (chips ? `<div class="chips"><button class="chip${mine ? ' on' : ''}" data-mine="1">Só meus</button><button class="chip${mine ? '' : ' on'}" data-mine="0">Todos</button></div>` : '');
-  const form = (col, campos) => `<details class="novo"><summary>＋ Adicionar novo</summary><form class="fgrid" data-form="${col}">${campos}<select class="input" name="resp" aria-label="Responsável">${opts(PESSOAS, eu)}</select><button class="btn btn-primary" type="submit">Adicionar</button></form></details>`;
+  const form = (col, campos, rotulo, semResp) => `<details class="novo"><summary>＋ ${rotulo || 'Adicionar novo'}</summary><form class="fgrid" data-form="${col}">${campos}${semResp ? '' : `<select class="input" name="resp" aria-label="Responsável">${opts(PESSOAS, eu)}</select>`}<button class="btn btn-primary" type="submit">Adicionar</button></form></details>`;
   const item = (col, x, cls, titulo, meta, stamp, ctl) => `
     <article class="lead st-${cls}" data-col="${col}" data-id="${esc(x.id)}">
       <div class="lead-top"><div><h3>${esc(titulo)}</h3><div class="lead-meta">${meta}</div></div>${stamp}</div>
-      <div class="lead-ctl">${ctl}<button class="btn btn-danger btn-sm" data-act="del">Excluir</button></div>
+      <div class="lead-ctl">${ctl}${papel === 'vendas' ? '' : '<button class="btn btn-danger btn-sm" data-act="del">Excluir</button>'}</div>
     </article>`;
   const meta = (...p) => p.filter(Boolean).map(esc).join(' · ');
   const proj = p => item('projetos', p, PCLS[p.status] || 'novo', p.nome, meta(p.clienteNome || p.cliente, p.valor && brl(p.valor), p.mensalidade ? brl(p.mensalidade) + '/mês' : '', p.prazo && 'prazo ' + fmtD(p.prazo), quem(p.resp)),
@@ -97,19 +159,144 @@
   const fin = f => item('financeiro', f, f.tipo, f.descricao, meta(fmtD(f.data), quem(f.resp)),
     `<span class="stamp ${f.tipo === 'entrada' ? 'agendado' : 'perdido'}">${f.tipo === 'entrada' ? '+' : '−'} ${brl(f.valor)}</span>`, '');
   const ag = a => { const t = hoje(), c = a.data === t ? 'agendado' : a.data < t ? 'concluido' : 'novo';
+    if (a.tipo === 'reuniao') return item('agenda', a, c, a.titulo, meta(fmtD(a.data) + ' às ' + a.hora, 'com ' + quem(a.resp), a.tel, a.assunto), `<span class="stamp agendado">${a.enviado ? 'Link enviado' : 'Agendada'}</span>`,
+      `<input class="input meet" type="url" placeholder="Cole o link do Meet" value="${esc(a.meet || '')}" aria-label="Link do Meet"><a class="btn btn-ghost btn-sm" href="https://meet.google.com/new" target="_blank" rel="noopener">Criar Meet</a><button class="btn btn-primary btn-sm" data-act="send-meet">Enviar link no WhatsApp</button>${a.slot ? '<button class="btn btn-ghost btn-sm" data-act="liberar">Desmarcar</button>' : ''}`);
     return item('agenda', a, c, a.titulo, meta(fmtD(a.data) + (a.hora ? ' às ' + a.hora : ''), quem(a.resp)),
       a.data === t ? '<span class="stamp agendado">Hoje</span>' : a.data < t ? '<span class="stamp concluido">Passado</span>' : '', '') };
-  const lead = l => item('leads', l, l.status, l.nome, meta(l.tel, 'pediu ' + fmtD(l.data) + ' às ' + l.hora),
+  const lead = l => item('leads', l, l.status, l.nome, meta(l.tel, l.manual ? 'prospecção em ' + fmtD(l.data) + (l.resp ? ' · ' + quem(l.resp) : '') : 'pediu ' + fmtD(l.data) + ' às ' + l.hora),
     `<span class="stamp ${esc(l.status)}">${STATUS[l.status] || esc(l.status)}</span>`, '').replace('<div class="lead-ctl">', `${l.assunto ? `<p class="lead-sub" style="width:100%">${esc(l.assunto)}</p>` : ''}<div class="lead-ctl">
-        <a class="btn btn-ghost btn-sm" data-act="contact" href="${wa(phone(l.tel), `Olá, ${l.nome}! Aqui é da Orvyn. Recebemos o seu pedido de conversa. Pode ser ${fmtD(l.data)} às ${l.hora}?`)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+        <a class="btn btn-ghost btn-sm" data-act="contact" href="${wa(phone(l.tel), l.manual ? aplicaVars((data.mensagens.find(m => m.categoria === 'abordagem') || MSG_PADRAO[0]).texto, { nome: String(l.nome || '').split(' ')[0], serv: l.assunto, atendente: nome }) : `Olá, ${l.nome}! Aqui é da Orvyn. Recebemos o seu pedido de conversa. Pode ser ${fmtD(l.data)} às ${l.hora}?`)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>
         <input class="input meet" type="url" placeholder="Cole o link do Meet" value="${esc(l.meet || '')}" aria-label="Link do Meet">
         <a class="btn btn-ghost btn-sm" href="https://meet.google.com/new" target="_blank" rel="noopener">Criar Meet</a>
         <button class="btn btn-primary btn-sm" data-act="send">Confirmar e enviar link</button>
         <select class="input sel" data-act="status" aria-label="Status">${opts(STATUS, l.status)}</select>`);
+  let mf = 'todos';
+  const semDel = h => papel === 'vendas' ? h.replace('<button class="btn btn-danger btn-sm" data-act="del">Excluir</button>', '') : h;
+  const nrm = t => String(t || '').trim().toLowerCase();
+  const servFaltam = () => SERV_PADRAO.filter(p => !data.servicos.some(x => nrm(x.nome) === nrm(p.nome)));
+  const servAntigos = () => data.servicos.filter(x => !x.valor && x.resp === 'dalton' && ['sites e landing pages', 'desenvolvimento web'].includes(nrm(x.nome)));
+  const servItem = x => semDel(item('servicos', x, 'agendado', x.nome, meta(x.prazo && 'prazo ' + x.prazo, quem(x.resp)),
+    `<span class="stamp stamp-val ${x.valor ? 'agendado' : 'novo'}">${x.valor ? esc(x.valor) : 'Valor a definir'}</span>`,
+    `${x.descricao ? `<p class="portfolio-copy">${esc(x.descricao)}</p>` : ''}${x.inclui ? `<p class="portfolio-copy"><b>Incluso:</b> ${esc(x.inclui)}</p>` : ''}<button class="btn btn-ghost btn-sm" data-act="copy-serv">Copiar resumo</button>${papel === 'vendas' ? '' : `<button class="btn btn-ghost btn-sm" data-act="edit-serv">Editar</button><form class="portfolio-edit hidden" data-serv-edit><input class="input" name="nome" value="${esc(x.nome)}" placeholder="Nome" required><input class="input" name="valor" value="${esc(x.valor)}" placeholder="Valor (ex.: a partir de R$ 800)"><input class="input" name="prazo" value="${esc(x.prazo)}" placeholder="Prazo médio"><textarea class="input textarea" name="descricao" placeholder="Descrição">${esc(x.descricao)}</textarea><input class="input" name="inclui" value="${esc(x.inclui)}" placeholder="O que está incluso"><button class="btn btn-primary btn-sm" type="submit">Salvar</button><button class="btn btn-ghost btn-sm" data-act="cancel-serv" type="button">Cancelar</button></form>`}`));
+  const msgItem = x => item('mensagens', x, 'novo', x.titulo, meta(MCAT[x.categoria] || 'Outra', quem(x.resp)), '',
+    `<p class="portfolio-copy msg-prev">${esc(aplicaVars(x.texto, { nome: disp.nome, serv: disp.serv, atendente: nome }))}</p><button class="btn btn-primary btn-sm" data-act="msg-wa">Abrir no WhatsApp</button><button class="btn btn-ghost btn-sm" data-act="msg-copy">Copiar</button><button class="btn btn-ghost btn-sm" data-act="edit-msg">Editar</button><form class="portfolio-edit hidden" data-msg-edit><input class="input" name="titulo" value="${esc(x.titulo)}" required><select class="input" name="categoria">${opts(MCAT, x.categoria)}</select><textarea class="input textarea" name="texto" required>${esc(x.texto)}</textarea><button class="btn btn-primary btn-sm" type="submit">Salvar</button><button class="btn btn-ghost btn-sm" data-act="cancel-msg" type="button">Cancelar</button></form>`);
+  /* ---------- importar serviços (texto, TXT ou PDF) ---------- */
+  let impTxt = '', impItens = [], impMsg = '';
+  const parseServicos = txt => {
+    const t = String(txt || '').replace(/\r/g, '').replace(/\t/g, ' ').trim(); if (!t) return [];
+    const campo = /^\s*(nome|servi[cç]o|valor|pre[cç]o|investimento|prazo|descri[cç][aã]o|inclui|incluso|entregas)\s*[:\-–]\s*(.*)$/i;
+    const PRECO = /((?:a partir de|desde|de)\s+)?R\$\s*\d[\d.,]*(?:\s*(?:\/|por|ao)\s*(?:mês|mes|projeto|hora|post|vídeo|video))?/i;
+    let blocos = t.split(/\n\s*\n+/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).filter(b => b.length);
+    if (blocos.length === 1 && blocos[0].length > 1 && !blocos[0].some(l => campo.test(l))) blocos = blocos[0].map(l => [l]);
+    return blocos.map(b => {
+      const it = { nome: '', valor: '', prazo: '', descricao: '', inclui: '', on: true }, desc = [];
+      b.forEach((l, i) => {
+        const m = l.match(campo);
+        if (m) {
+          const k = m[1].toLowerCase(), v = m[2].trim();
+          if (/^(nome|servi)/.test(k)) it.nome = v;
+          else if (/valor|pre[cç]o|investimento/.test(k)) it.valor = v;
+          else if (k === 'prazo') it.prazo = v;
+          else if (/inclui|incluso|entregas/.test(k)) it.inclui = v;
+          else desc.push(v);
+          return;
+        }
+        if (i === 0 && !it.nome) {
+          let h = l.replace(/^[\s•·*\-–—]+/, '').replace(/^\d+[.)]\s+/, '');
+          const pm = h.match(PRECO); if (pm) { it.valor = it.valor || pm[0].trim(); h = h.replace(pm[0], ' '); }
+          h = h.replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+          const sp = h.match(/^(.{2,80}?)\s*(?:\s[-–—|]\s|:\s)\s*(.+)$/);
+          if (sp) { it.nome = sp[1]; const r = sp[2].replace(/^[\s\-–—:|,]+|[\s\-–—:|,]+$/g, ''); if (r) desc.unshift(r); } else it.nome = h;
+          it.nome = it.nome.replace(/[\s\-–—:|,]+$/, '').trim();
+        } else desc.push(l);
+      });
+      if (!it.valor) { const pm = b.join(' ').match(PRECO); if (pm) it.valor = pm[0].trim(); }
+      it.nome = it.nome.slice(0, 80); it.descricao = desc.join(' ').trim();
+      return it;
+    }).filter(x => x.nome);
+  };
+  const loadPdfJs = () => window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib) };
+    s.onerror = () => no(new Error('pdfjs')); document.head.appendChild(s);
+  });
+  const lerPdf = async file => {
+    const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise; let out = '';
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const tc = await (await pdf.getPage(n)).getTextContent(); let last = null, line = '';
+      for (const it of tc.items) {
+        const y = Math.round(it.transform[5]);
+        if (last !== null && Math.abs(y - last) > 2) { out += line.trim() + '\n'; if (Math.abs(y - last) > 22) out += '\n'; line = ''; }
+        line += it.str; last = y;
+      }
+      out += line.trim() + '\n\n';
+    }
+    return out.trim();
+  };
+  const lerArquivo = async file => {
+    if (!file) return;
+    impMsg = 'Lendo o arquivo…'; render();
+    try {
+      impTxt = /\.pdf$/i.test(file.name) || file.type === 'application/pdf' ? await lerPdf(file) : await file.text();
+      impItens = parseServicos(impTxt);
+      impMsg = !impTxt.trim() ? 'Não consegui ler texto nesse arquivo. Se o PDF for uma imagem escaneada, cole o texto ou cadastre um a um.'
+        : impItens.length ? `${impItens.length} serviço(s) encontrado(s). Revise antes de salvar.` : 'Li o arquivo, mas não achei serviços. Ajuste o texto abaixo e clique em Analisar.';
+    } catch (err) { impMsg = 'Não foi possível ler o arquivo. Cole o texto na caixa abaixo.'; }
+    if (document.activeElement) document.activeElement.blur(); render();
+  };
+  const impPanel = () => `<details class="novo imp"${impTxt || impItens.length ? ' open' : ''}><summary>📥 Importar serviços (texto ou PDF)</summary><div class="imp-body">
+    <p class="portfolio-copy">Cole a lista de serviços ou envie um PDF/TXT. Separe cada serviço com uma linha em branco. Você revisa e corrige tudo antes de salvar.</p>
+    <input class="input" type="file" id="impFile" accept=".pdf,.txt,application/pdf,text/plain" aria-label="Enviar PDF ou TXT">
+    ${impMsg ? `<p class="portfolio-copy imp-msg">${esc(impMsg)}</p>` : ''}
+    <textarea class="input textarea" id="impTxt" rows="7" placeholder="Exemplo:\n\nSite institucional - a partir de R$ 1.500\nPrazo: 7 a 10 dias\nPágina completa com design e publicação.\n\nIdentidade visual - R$ 900\nLogotipo, paleta e manual de marca.">${esc(impTxt)}</textarea>
+    <div class="lead-ctl"><button class="btn btn-ghost btn-sm" data-act="imp-parse" type="button">Analisar texto</button>${impItens.length ? `<button class="btn btn-primary btn-sm" data-act="imp-save" type="button">Salvar os marcados</button>` : ''}${impTxt || impItens.length ? `<button class="btn btn-ghost btn-sm" data-act="imp-clear" type="button">Limpar</button>` : ''}</div>
+    ${impItens.map((x, i) => `<div class="imp-row"><label class="check"><input type="checkbox" data-imp-on="${i}"${x.on ? ' checked' : ''}> Importar</label><input class="input" data-imp="${i}" data-k="nome" value="${esc(x.nome)}" placeholder="Nome"><input class="input" data-imp="${i}" data-k="valor" value="${esc(x.valor)}" placeholder="Valor"><input class="input" data-imp="${i}" data-k="prazo" value="${esc(x.prazo)}" placeholder="Prazo"><textarea class="input textarea" data-imp="${i}" data-k="descricao" placeholder="Descrição">${esc(x.descricao)}</textarea><input class="input" data-imp="${i}" data-k="inclui" value="${esc(x.inclui)}" placeholder="O que está incluso"></div>`).join('')}
+  </div></details>`;
+  /* ---------- comissões e Pix ---------- */
+  const calcCom = ms => {
+    const L = data.vendas.filter(v => (v.data || '').startsWith(ms)), ok = L.filter(v => v.status !== 'pendente'),
+      abertas = ok.filter(v => v.status === 'confirmada'), pagas = ok.filter(v => v.status === 'paga'),
+      soma = a => a.reduce((s, v) => s + (Number(v.valor) || 0), 0), n = ok.length,
+      bonusOk = n > COM.bonusMais, bonusPago = ok.some(v => v.bonusPago), bonusDevido = bonusOk && !bonusPago;
+    return { L, ok, abertas, pend: L.filter(v => v.status === 'pendente'), n, total: soma(ok), comissao: soma(ok) * COM.pct / 100, bonusOk, bonusDevido,
+      aPagar: soma(abertas) * COM.pct / 100 + (bonusDevido ? COM.bonus : 0), pago: soma(pagas) * COM.pct / 100 + (bonusPago ? COM.bonus : 0) };
+  };
+  const VST = { pendente: ['novo', 'Aguardando confirmação'], confirmada: ['contatado', 'Confirmada'], paga: ['agendado', 'Comissão paga'] };
+  const vendaItem = v => item('vendas', v, VST[v.status] ? VST[v.status][0] : 'novo', v.cliente || 'Cliente',
+    meta(v.servico, fmtD(v.data), brl(v.valor), 'comissão ' + brl((Number(v.valor) || 0) * COM.pct / 100), v.obs),
+    `<span class="stamp ${VST[v.status] ? VST[v.status][0] : 'novo'}">${VST[v.status] ? VST[v.status][1] : ''}</span>`,
+    v.status === 'pendente' && papel !== 'vendas' ? '<button class="btn btn-primary btn-sm" data-act="v-confirm">Confirmar venda</button>' : '');
+  const pixCard = id => {
+    const p = data.pix.find(x => x.id === id) || {}, minha = id === eu;
+    return `<article class="lead st-agendado pix-card"><div class="lead-top"><div><h3>${esc(PESSOAS[id])}${minha ? ' (você)' : ''}</h3><div class="lead-meta">${p.chave ? meta(PIXT[p.tipo], p.titular, p.banco) : 'Chave ainda não cadastrada'}</div></div>${p.chave ? '<span class="stamp agendado">Cadastrada</span>' : '<span class="stamp novo">Pendente</span>'}</div>` +
+      (p.chave ? `<p class="portfolio-copy pix-key">${esc(p.chave)}</p><div class="lead-ctl"><button class="btn btn-ghost btn-sm" data-act="pix-copy" data-chave="${esc(p.chave)}" type="button">Copiar chave</button></div>` : '') +
+      (minha ? `<form class="media-form" data-pix="${esc(id)}"><select class="input" name="tipo" aria-label="Tipo de chave">${opts(PIXT, p.tipo || 'cpf')}</select><input class="input" name="chave" value="${esc(p.chave)}" placeholder="Chave Pix" required><input class="input" name="titular" value="${esc(p.titular)}" placeholder="Nome do titular"><input class="input" name="banco" value="${esc(p.banco)}" placeholder="Banco"><button class="btn btn-primary btn-sm" type="submit">Salvar chave</button></form>` : '') + '</article>';
+  };
   const empty = t => `<p class="empty">${t}</p>`;
   const tile = (v, f, label, val, cls) => `<button class="stat-card" data-go="${v}"${f ? ` data-f="${f}"` : ''}><span class="stat-label">${label}</span><span class="stat-value ${cls}">${val}</span></button>`;
   const soma = (arr, tipo) => arr.filter(f => f.tipo === tipo).reduce((s, f) => s + (Number(f.valor) || 0), 0);
-  const agFut = () => mineOf(data.agenda).filter(a => a.data >= hoje()).sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+  const agFut = () => mineOf(data.agenda).filter(a => a.tipo !== 'livre' && a.data >= hoje()).sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+
+  let dia = hoje(), mesAg = hoje().slice(0, 7);
+  const porHora = (a, b) => (a.hora || '').localeCompare(b.hora || '');
+  const calendario = () => {
+    const [y, m] = mesAg.split('-').map(Number), ini = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate(), t = hoje();
+    let h = `<div class="cal"><div class="cal-top"><button class="btn btn-ghost btn-sm" data-cal="-1" aria-label="Mês anterior">‹</button><b>${new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</b><button class="btn btn-ghost btn-sm" data-cal="1" aria-label="Próximo mês">›</button></div><div class="cal-grid">` +
+      ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => `<small>${d}</small>`).join('') + '<span></span>'.repeat(ini);
+    for (let d = 1; d <= n; d++) {
+      const iso = `${mesAg}-${String(d).padStart(2, '0')}`, l = data.agenda.filter(a => a.data === iso), livres = iso < t ? 0 : l.filter(a => a.tipo === 'livre').length, oc = l.filter(a => a.tipo !== 'livre').length;
+      h += `<button class="cal-dia${iso === dia ? ' on' : ''}${iso < t ? ' passou' : ''}" data-dia="${iso}">${d}${livres ? `<i class="livre">${livres} livre${livres > 1 ? 's' : ''}</i>` : ''}${oc ? `<i>${oc} marc.</i>` : ''}</button>`;
+    }
+    return h + '</div></div>';
+  };
+  const slotLivre = a => item('agenda', a, 'agendado', a.hora + ' com ' + quem(a.resp), meta(fmtD(a.data)), '<span class="stamp agendado">Livre</span>',
+    a.data < hoje() ? '' : `<form class="media-form" data-book><input class="input" name="cliente" list="dlAg" placeholder="Nome do cliente" required><input class="input" name="tel" type="tel" placeholder="WhatsApp com DDD" required><input class="input" name="assunto" placeholder="Assunto (opcional)"><button class="btn btn-primary btn-sm" type="submit">Agendar reunião</button></form>`);
+  const doDia = () => {
+    const l = data.agenda.filter(a => a.data === dia).sort(porHora);
+    return `<h2 class="sec-title">Dia ${fmtD(dia)}</h2><datalist id="dlAg">${[...data.leads, ...data.clientes].map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>` +
+      (l.length ? l.map(a => a.tipo === 'livre' ? slotLivre(a) : ag(a)).join('') : empty('Nenhum horário neste dia.'));
+  };
+  const abrirHorarios = () => `<details class="novo"><summary>🕒 Abrir horários para reunião</summary><form class="fgrid" data-slots><input class="input" name="data" type="date" value="${dia < hoje() ? hoje() : dia}" min="${hoje()}" required aria-label="Data"><input class="input" name="horas" placeholder="Horários: 09:00, 10:30, 14:00" required><select class="input" name="resp" aria-label="Com quem">${opts({ guilherme: 'Guilherme', dalton: 'Dalton', ambos: 'Os dois' }, eu)}</select><select class="input" name="semanas" aria-label="Repetir"><option value="1">Só nesse dia</option><option value="4">Repetir por 4 semanas</option><option value="8">Repetir por 8 semanas</option></select><button class="btn btn-primary" type="submit">Abrir horários</button></form></details>`;
 
   const fbDe = c => data.feedbacks.filter(f => f.clienteId === c.id || String(f.clienteNome || '').trim().toLowerCase() === String(c.nome || '').trim().toLowerCase());
   const cliItem = c => item('clientes', c, 'novo', c.nome, meta(c.tel, c.descricao, quem(c.resp), fbDe(c).length && fbDe(c).length + ' feedback(s)'), '', c.tel ? `<a class="btn btn-ghost btn-sm" href="${wa(phone(c.tel), `Olá, ${c.nome}! Aqui é da Orvyn. A sua opinião é muito importante para a gente: como foi trabalhar com a Orvyn? Responda por aqui mesmo, em poucas palavras, e se puder dê uma nota de 1 a 5. Obrigado!`)}" target="_blank" rel="noopener">Pedir feedback</a>` : '');
@@ -135,7 +322,38 @@
       const list = vis(filter === 'todos' ? data.leads : by(filter));
       m.innerHTML = head('Leads', 'Pessoas que pediram conversa pelo site. Chame, combine o horário e envie o link da chamada.') +
         `<div class="chips">${['todos', ...Object.keys(STATUS)].map(k => `<button class="chip${k === filter ? ' on' : ''}" data-filter="${k}">${k === 'todos' ? 'Todos' : STATUS[k]} (${k === 'todos' ? data.leads.length : by(k).length})</button>`).join('')}</div>` +
+        form('leads', '<input class="input" name="nome" placeholder="Nome do lead ou da empresa" required><input class="input" name="tel" type="tel" placeholder="WhatsApp com DDD" required><input class="input" name="assunto" placeholder="Interesse ou observação (ex.: loja sem site)">', 'Adicionar lead que encontrei') +
         (list.length ? list.map(lead).join('') : empty('Nenhum lead aqui ainda.'));
+    } else if (view === 'comissoes') {
+      const c = calcCom(mes), ro = papel === 'vendas', falta = Math.max(0, COM.bonusMais + 1 - c.n), maria = data.pix.find(x => x.id === 'vendas');
+      const card = (t, v, cl) => `<div class="stat-card"><span class="stat-label">${t}</span><span class="stat-value sm ${cl}">${v}</span></div>`;
+      const lista = [...vis(c.L)].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+      m.innerHTML = head('Comissões', ro ? `Suas vendas do mês. Você ganha ${COM.pct}% de cada venda confirmada e um bônus de ${brl(COM.bonus)} ao passar de ${COM.bonusMais} vendas no mês.` : `Vendas da Maria. Comissão de ${COM.pct}% por venda confirmada e bônus de ${brl(COM.bonus)} ao passar de ${COM.bonusMais} vendas no mês.`) +
+        `<div class="fgrid"><input class="input" type="month" id="mes" value="${esc(mes)}" aria-label="Mês"></div>` +
+        `<div class="cards-grid finance-cards">${card('Vendas confirmadas', c.n, 'agendado')}${card('Total vendido', brl(c.total), '')}${card(`Comissão (${COM.pct}%)`, brl(c.comissao), 'contatado')}${card('Bônus', c.bonusOk ? brl(COM.bonus) + ' ✓' : `faltam ${falta} venda(s)`, c.bonusOk ? 'agendado' : '')}${card(ro ? 'A receber' : 'A pagar', brl(c.aPagar), 'novo')}${card(ro ? 'Já recebido' : 'Já pago', brl(c.pago), '')}${c.pend.length ? card('Aguardando confirmação', c.pend.length, 'contatado') : ''}</div>` +
+        (!ro && c.aPagar > 0 ? `<div class="portfolio-import"><span>Pagar <b>${brl(c.aPagar)}</b> à Maria${maria && maria.chave ? ` · Pix (${esc(PIXT[maria.tipo] || '')}): <b>${esc(maria.chave)}</b>` : ' · ela ainda não cadastrou a chave Pix'}</span>${maria && maria.chave ? `<button class="btn btn-ghost btn-sm" data-act="pix-copy" data-chave="${esc(maria.chave)}" type="button">Copiar chave</button>` : ''}<button class="btn btn-primary btn-sm" data-act="v-pay" type="button">Marcar como pago</button></div>` : '') +
+        '<h2 class="sec-title">Registrar venda</h2>' +
+        form('vendas', `<input class="input" name="cliente" placeholder="Cliente" required><select class="input" name="servico" aria-label="Serviço"><option value="">Serviço</option>${data.servicos.map(x => `<option>${esc(x.nome)}</option>`).join('')}</select><input class="input" name="valor" type="number" min="0" step="0.01" placeholder="Valor da venda (R$)" required><input class="input" name="data" type="date" value="${hoje()}" required aria-label="Data da venda"><input class="input" name="obs" placeholder="Observação (opcional)">`, ro ? 'Registrar venda (aguarda confirmação)' : 'Registrar venda', true) +
+        (lista.length ? lista.map(vendaItem).join('') : empty('Nenhuma venda neste mês.'));
+    } else if (view === 'pix') {
+      const ids = papel === 'vendas' ? ['vendas'] : ['dalton', 'guilherme', 'vendas'];
+      m.innerHTML = head('Chaves Pix', papel === 'vendas' ? 'Cadastre a chave Pix onde a Orvyn vai pagar as suas comissões.' : 'Cada um cadastra a sua chave: é ela que vai para os clientes pagarem e onde cada um recebe a sua parte dos serviços. A chave da Maria é para pagarmos a comissão dela.') +
+        ids.map(pixCard).join('');
+    } else if (view === 'servicos') {
+      const l = vis(data.servicos), ro = papel === 'vendas';
+      m.innerHTML = head('Serviços e valores', 'Tudo o que a Orvyn vende, com descrição e valores. Use como consulta durante o atendimento.') +
+        (!ro && (servFaltam().length || servAntigos().length) ? `<div class="portfolio-import"><span>${data.servicos.length ? `Seu catálogo tem ${servFaltam().length} serviço(s) que ainda não estão aqui${servAntigos().length ? ` e ${servAntigos().length} antigo(s) sem valor que serão trocados` : ''}.` : `Carregue o catálogo de ${SERV_PADRAO.length} serviços com os valores já preenchidos. Depois é só ajustar o que precisar.`}</span><button class="btn btn-ghost btn-sm" data-act="seed-serv">${data.servicos.length ? 'Atualizar catálogo' : 'Carregar meu catálogo'}</button></div>` : '') +
+        (ro ? '' : impPanel() + form('servicos', '<input class="input" name="nome" placeholder="Nome do serviço" required><input class="input" name="valor" placeholder="Valor (ex.: a partir de R$ 800)"><input class="input" name="prazo" placeholder="Prazo médio (ex.: 5 a 7 dias)"><textarea class="input textarea" name="descricao" placeholder="Descrição para explicar ao cliente" required></textarea><input class="input" name="inclui" placeholder="O que está incluso">', 'Adicionar serviço')) +
+        (l.length ? l.map(servItem).join('') : empty('Nenhum serviço cadastrado ainda.'));
+    } else if (view === 'mensagens') {
+      const l = vis(data.mensagens), base = l.length ? l : [];
+      const cats = ['todos', ...Object.keys(MCAT)];
+      m.innerHTML = head('Mensagens prontas', 'Escolha o cliente e o serviço, depois copie ou abra a mensagem direto no WhatsApp.') +
+        `<div class="disparo"><b>Disparo rápido</b><div class="fgrid"><input class="input" id="dNome" placeholder="Nome do cliente" value="${esc(disp.nome)}"><input class="input" id="dTel" type="tel" placeholder="WhatsApp com DDD" value="${esc(disp.tel)}"><select class="input" id="dServ"><option value="">Serviço (opcional)</option>${data.servicos.map(x => `<option${x.nome === disp.serv ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div><p class="portfolio-copy">As palavras {nome}, {servico} e {atendente} são trocadas automaticamente.</p></div>` +
+        `<div class="chips">${cats.map(k => `<button class="chip${k === mf ? ' on' : ''}" data-mf="${k}">${k === 'todos' ? 'Todas' : MCAT[k]}</button>`).join('')}</div>` +
+        (!data.mensagens.length && papel !== 'vendas' ? `<div class="portfolio-import"><span>Carregue 8 modelos prontos (abordagem, follow-up, proposta e mais) e edite como quiser.</span><button class="btn btn-ghost btn-sm" data-act="seed-msg">Carregar modelos</button></div>` : '') +
+        form('mensagens', '<input class="input" name="titulo" placeholder="Título da mensagem" required><select class="input" name="categoria" aria-label="Categoria">' + opts(MCAT, 'abordagem') + '</select><textarea class="input textarea" name="texto" placeholder="Texto. Use {nome}, {servico} e {atendente}" required></textarea>', 'Adicionar mensagem') +
+        (base.filter(x => mf === 'todos' || x.categoria === mf).map(msgItem).join('') || empty('Nenhuma mensagem aqui ainda.'));
     } else if (view === 'clientes') {
       const l = vis(mineOf(data.clientes));
       m.innerHTML = head('Clientes', 'Cadastro e responsáveis pelos relacionamentos.', 1) +
@@ -165,9 +383,9 @@
         form('financeiro', `<select class="input" name="tipo" aria-label="Tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select><input class="input" name="descricao" placeholder="Descrição" required><input class="input" name="valor" type="number" step="0.01" min="0" placeholder="Valor (R$)" required><input class="input" name="data" type="date" value="${hoje()}" required aria-label="Data">`) +
         (l.length ? l.map(fin).join('') : empty('Nenhum lançamento neste mês.'));
     } else if (view === 'agenda') {
-      const t = hoje(), fut = agFut(), pas = mineOf(data.agenda).filter(a => a.data < t).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10);
-      m.innerHTML = head('Agenda', 'Reuniões, entregas e compromissos.', 1) +
-        form('agenda', `<input class="input" name="titulo" placeholder="Compromisso" required><input class="input" name="data" type="date" value="${t}" required aria-label="Data"><input class="input" name="hora" type="time" aria-label="Horário">`) +
+      const t = hoje(), fut = agFut(), pas = mineOf(data.agenda).filter(a => a.tipo !== 'livre' && a.data < t).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10);
+      m.innerHTML = head('Agenda', 'Toque em um dia para ver os horários livres e agendar.', 1) + calendario() + doDia() +
+        form('agenda', `<input class="input" name="titulo" placeholder="Compromisso" required><input class="input" name="data" type="date" value="${t}" required aria-label="Data"><input class="input" name="hora" type="time" aria-label="Horário">`) + (papel === 'vendas' ? '' : abrirHorarios()) +
         '<h2 class="sec-title">Próximos</h2>' + (fut.length ? fut.map(ag).join('') : empty('Nada marcado.')) +
         (pas.length ? '<h2 class="sec-title">Anteriores</h2>' + pas.map(ag).join('') : '');
     } else if (view === 'feedbacks') {
@@ -179,13 +397,20 @@
         '<h2 class="sec-title">Novo feedback</h2>' +
         form('feedbacks', `<input class="input" name="clienteNome" list="dlCli" placeholder="Cliente (nome, empresa)" required><datalist id="dlCli">${cl}</datalist><input class="input" name="projetoNome" list="dlPrj" placeholder="Projeto (opcional)"><datalist id="dlPrj">${pj}</datalist><select class="input" name="nota" aria-label="Nota"><option value="5">★★★★★ (5)</option><option value="4">★★★★ (4)</option><option value="3">★★★ (3)</option><option value="2">★★ (2)</option><option value="1">★ (1)</option></select><select class="input" name="origem" aria-label="Onde recebemos">${opts(FORIGEM, 'whatsapp')}</select><textarea class="input textarea" name="texto" placeholder="O que o cliente disse (pode colar a mensagem)" required></textarea><input class="input" name="midiaUrl" type="url" placeholder="Link de foto, vídeo ou áudio (opcional, https://...)"><select class="input" name="midiaTipo" aria-label="Tipo da mídia"><option value="imagem">Foto / print</option><option value="video">Vídeo</option><option value="audio">Áudio</option><option value="link">Outro link</option></select><label class="check"><input type="checkbox" name="autorizado"> Cliente autorizou usar no site</label>`) +
         (n ? vis(l).map(fbItem).join('') : empty('Nenhum feedback ainda. Use "Pedir feedback" em Clientes para chamar no WhatsApp.'));
+    } else if (papel === 'vendas') {
+      const fut = agFut();
+      m.innerHTML = head(`${saud()}, ${esc(nome)}`, novos ? `Há ${novos} lead${novos > 1 ? 's novos esperando' : ' novo esperando'} contato.` : 'Tudo em dia por aqui.', 1) +
+        `<div class="quick">${[['leads', 'Lead'], ['clientes', 'Cliente'], ['agenda', 'Compromisso']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">＋ ${t}</button>`).join('')}<button class="qbtn" data-go="mensagens">💬 Mensagens prontas</button><button class="qbtn" data-go="servicos">🧾 Serviços e valores</button></div>` +
+        `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('leads', 'contatado', 'Contatados', by('contatado').length, 'contatado')}${tile('leads', 'agendado', 'Agendados', by('agendado').length, 'agendado')}${tile('clientes', '', 'Clientes', mineOf(data.clientes).length, '')}${tile('comissoes', '', 'Minha comissão no mês', brl(calcCom(hoje().slice(0, 7)).comissao + (calcCom(hoje().slice(0, 7)).bonusOk ? COM.bonus : 0)), 'sm')}</div>` +
+        (novos ? '<h2 class="sec-title">Leads para responder</h2>' + by('novo').slice(0, 4).map(lead).join('') : '') +
+        '<h2 class="sec-title">Próximos compromissos</h2>' + (fut.length ? fut.slice(0, 3).map(ag).join('') : empty('Nada marcado.'));
     } else {
       const em7 = diaMais(7), atenc = mineOf(data.projetos).filter(p => p.status !== 'concluido' && p.prazo && p.prazo <= em7).sort((a, b) => a.prazo.localeCompare(b.prazo)),
         fbs = mineOf(data.feedbacks), med = fbs.length ? fbs.reduce((s, f) => s + (Number(f.nota) || 0), 0) / fbs.length : 0,
         mrr = mineOf(data.projetos).filter(p => p.status === 'andamento').reduce((s, p) => s + (Number(p.mensalidade) || 0), 0), sm = hoje().slice(0, 7), fm = mineOf(data.financeiro).filter(f => (f.data || '').startsWith(sm)), fut = agFut();
       m.innerHTML = head(`${saud()}, ${esc(nome)}`, novos ? `Você tem ${novos} lead${novos > 1 ? 's novos esperando' : ' novo esperando'} resposta.` : 'Tudo em dia por aqui.', 1) +
         `<div class="quick">${[['clientes', 'Cliente'], ['projetos', 'Projeto'], ['financeiro', 'Lançamento'], ['agenda', 'Compromisso'], ['feedbacks', 'Feedback']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">＋ ${t}</button>`).join('')}</div>` +
-        `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('agenda', '', 'Compromissos', fut.length, 'agendado')}${tile('projetos', '', 'Projetos ativos', mineOf(data.projetos).filter(p => p.status === 'andamento').length, 'contatado')}${tile('financeiro', '', 'Saldo do mês', brl(soma(fm, 'entrada') - soma(fm, 'saida')), 'sm')}${tile('projetos', '', 'Mensalidades ativas', brl(mrr), 'sm')}${tile('feedbacks', '', 'Nota média', fbs.length ? med.toFixed(1).replace('.', ',') : '—', 'agendado')}</div>` +
+        `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('agenda', '', 'Compromissos', fut.length, 'agendado')}${tile('projetos', '', 'Projetos ativos', mineOf(data.projetos).filter(p => p.status === 'andamento').length, 'contatado')}${tile('financeiro', '', 'Saldo do mês', brl(soma(fm, 'entrada') - soma(fm, 'saida')), 'sm')}${tile('projetos', '', 'Mensalidades ativas', brl(mrr), 'sm')}${tile('comissoes', '', 'Comissão a pagar', brl(calcCom(hoje().slice(0, 7)).aPagar), 'sm')}${tile('feedbacks', '', 'Nota média', fbs.length ? med.toFixed(1).replace('.', ',') : '—', 'agendado')}</div>` +
         (novos ? '<h2 class="sec-title">Leads para responder</h2>' + by('novo').slice(0, 3).map(lead).join('') : '') + '<h2 class="sec-title">Próximos compromissos</h2>' + (fut.length ? fut.slice(0, 3).map(ag).join('') : empty('Nada marcado.')) +
         (atenc.length ? '<h2 class="sec-title">Prazos nos próximos 7 dias</h2>' + atenc.map(proj).join('') : '') +
         (fbs.length ? '<h2 class="sec-title">Últimos feedbacks</h2>' + fbs.slice(0, 2).map(fbItem).join('') : '');
@@ -196,6 +421,8 @@
   const falha = () => alert('Não foi possível salvar. Verifique a conexão.');
   const upd = (c, id, d) => Promise.resolve(D.update(c, id, d)).catch(falha);
   $('#main').addEventListener('click', e => {
+    const cd = e.target.closest('[data-dia]'); if (cd) { dia = cd.dataset.dia; return render() }
+    const cm = e.target.closest('[data-cal]'); if (cm) { const [y, m] = mesAg.split('-').map(Number), d = new Date(y, m - 1 + Number(cm.dataset.cal), 1); mesAg = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return render() }
     const pfb = e.target.closest('[data-pf]'); if (pfb) { pf = pfb.dataset.pf; return render() }
     if (e.target.closest('[data-act="seed"]')) {
       if (temEx()) return;
@@ -223,12 +450,50 @@
       }))).then(() => alert('Rascunhos criados. Revise as descrições e links antes de publicar.')).catch(falha);
       return;
     }
+    const pxc = e.target.closest('[data-act="pix-copy"]');
+    if (pxc) { const t = pxc.dataset.chave || ''; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { pxc.textContent = 'Copiado ✓' }).catch(() => prompt('Copie a chave:', t)); return; }
+    if (e.target.closest('[data-act="v-pay"]')) {
+      const c = calcCom(mes); if (!c.abertas.length) return;
+      if (!confirm(`Marcar ${c.abertas.length} venda(s) como pagas e lançar uma saída de ${brl(c.aPagar)} no financeiro?`)) return;
+      Promise.all([...c.abertas.map((v, i) => D.update('vendas', v.id, { status: 'paga', pagoEm: hoje(), ...(i === 0 && c.bonusDevido ? { bonusPago: true } : {}) })),
+        D.add('financeiro', { tipo: 'saida', descricao: `Comissão Maria (${mes.slice(5)}/${mes.slice(0, 4)})`, valor: c.aPagar, data: hoje(), resp: 'ambos' })]).catch(falha);
+      return;
+    }
+    if (e.target.closest('[data-act="imp-parse"]')) { impItens = parseServicos(impTxt); impMsg = impItens.length ? `${impItens.length} serviço(s) encontrado(s). Revise antes de salvar.` : 'Não encontrei serviços nesse texto. Separe cada serviço com uma linha em branco.'; return render() }
+    if (e.target.closest('[data-act="imp-clear"]')) { impTxt = ''; impItens = []; impMsg = ''; return render() }
+    if (e.target.closest('[data-act="imp-save"]')) {
+      const sel = impItens.filter(x => x.on && String(x.nome).trim());
+      if (!sel.length) { alert('Marque pelo menos um serviço com nome.'); return }
+      Promise.all(sel.map(x => D.add('servicos', { nome: x.nome.trim(), valor: String(x.valor).trim(), prazo: String(x.prazo).trim(), descricao: String(x.descricao).trim(), inclui: String(x.inclui).trim(), resp: eu })))
+        .then(() => { impTxt = ''; impItens = []; impMsg = `${sel.length} serviço(s) salvo(s).`; render() }).catch(falha);
+      return;
+    }
+    const mfb = e.target.closest('[data-mf]'); if (mfb) { mf = mfb.dataset.mf; return render() }
+    if (e.target.closest('[data-act="seed-serv"]')) {
+      const antigos = servAntigos(), faltam = servFaltam();
+      if (data.servicos.length && !confirm(`Adicionar ${faltam.length} serviço(s) e remover ${antigos.length} antigo(s) sem valor (Sites e landing pages, Desenvolvimento web)?`)) return;
+      Promise.all([...antigos.map(x => D.remove('servicos', x.id)), ...faltam.map(x => D.add('servicos', x))]).catch(falha); return;
+    }
+    if (e.target.closest('[data-act="seed-msg"]')) { Promise.all(MSG_PADRAO.map(x => D.add('mensagens', { ...x, resp: eu }))).catch(falha); return; }
     const card = e.target.closest('.lead'), act = e.target.closest('[data-act]');
     if (!card || !act) return;
     const c = card.dataset.col, id = card.dataset.id, x = data[c].find(i => i.id === id); if (!x) return;
     if (act.dataset.act === 'del') {
-      if (confirm(`Excluir "${x.nome || x.titulo || x.descricao}"?`)) Promise.resolve(D.remove(c, id)).catch(() => alert('Não foi possível excluir.'));
+      if (confirm(`Excluir "${x.nome || x.titulo || x.descricao || x.cliente}"?`)) Promise.resolve(D.remove(c, id)).catch(() => alert('Não foi possível excluir.'));
       return;
+    }
+    const copiar = t => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { act.textContent = 'Copiado ✓'; setTimeout(() => render(), 1200) }).catch(() => prompt('Copie o texto abaixo:', t));
+    if (act.dataset.act === 'v-confirm') { upd('vendas', id, { status: 'confirmada', confirmadoEm: hoje() }); return; }
+    if (act.dataset.act === 'copy-serv') { copiar(`${x.nome}${x.valor ? ' - ' + x.valor : ''}${x.prazo ? ' (prazo: ' + x.prazo + ')' : ''}\n${x.descricao || ''}${x.inclui ? '\nIncluso: ' + x.inclui : ''}`); return; }
+    if (act.dataset.act === 'edit-serv') { card.querySelector('[data-serv-edit]')?.classList.toggle('hidden'); return; }
+    if (act.dataset.act === 'cancel-serv') { card.querySelector('[data-serv-edit]')?.classList.add('hidden'); return; }
+    if (act.dataset.act === 'edit-msg') { card.querySelector('[data-msg-edit]')?.classList.toggle('hidden'); return; }
+    if (act.dataset.act === 'cancel-msg') { card.querySelector('[data-msg-edit]')?.classList.add('hidden'); return; }
+    if (act.dataset.act === 'msg-copy' || act.dataset.act === 'msg-wa') {
+      const txt = aplicaVars(x.texto, { nome: disp.nome, serv: disp.serv, atendente: nome });
+      if (act.dataset.act === 'msg-copy') { copiar(txt); return; }
+      if (digits(disp.tel).length < 10) { const t = $('#dTel'); if (t) { t.focus(); t.placeholder = 'Digite o WhatsApp primeiro'; } return; }
+      window.open(wa(phone(disp.tel), txt), '_blank'); return;
     }
     if (act.dataset.act === 'edit-portfolio') { card.querySelector('[data-portfolio-edit]')?.classList.toggle('hidden'); return; }
     if (act.dataset.act === 'cancel-edit') { card.querySelector('[data-portfolio-edit]')?.classList.add('hidden'); return; }
@@ -241,6 +506,13 @@
       }
       upd(c,id,{publicado:!x.publicado}); return;
     }
+    if (act.dataset.act === 'liberar') { if (confirm('Desmarcar e liberar o horário?')) upd('agenda', id, { tipo: 'livre', titulo: 'Horário livre', cliente: '', tel: '', assunto: '', meet: '', por: '', enviado: false }); return; }
+    if (act.dataset.act === 'send-meet') {
+      const inp = card.querySelector('.meet'), v = inp.value.trim();
+      if (!/^https:\/\//.test(v)) { inp.focus(); inp.placeholder = 'Cole aqui o link do Meet primeiro'; return }
+      window.open(wa(phone(x.tel), `Olá, ${x.cliente}! Aqui é da Orvyn. Sua reunião está confirmada para ${fmtD(x.data)} às ${x.hora}. É só entrar pelo link: ${v} . Até lá!`), '_blank');
+      upd('agenda', id, { meet: v, enviado: true }); return;
+    }
     if (c !== 'leads') return;
     if (act.dataset.act === 'contact' && x.status === 'novo') upd(c, id, { status: 'contatado' });
     if (act.dataset.act === 'send') {
@@ -250,13 +522,28 @@
       upd(c, id, { meet: v, status: 'agendado' });
     }
   });
+  $('#main').addEventListener('input', e => {
+    if (e.target.name === 'cliente' && e.target.closest('[data-book]')) { const x = [...data.leads, ...data.clientes].find(i => nrm(i.nome) === nrm(e.target.value)); if (x && x.tel) e.target.form.elements.tel.value = x.tel; return }
+    if (e.target.id === 'impTxt') { impTxt = e.target.value; return }
+    if (e.target.dataset && 'imp' in e.target.dataset) { const it = impItens[+e.target.dataset.imp]; if (it) it[e.target.dataset.k] = e.target.value; return }
+    const k = { dNome: 'nome', dTel: 'tel' }[e.target.id]; if (!k) return;
+    disp[k] = e.target.value; $$('.msg-prev').forEach((p, i) => { const c = p.closest('.lead'); const x = data.mensagens.find(i2 => i2.id === c.dataset.id); if (x) p.textContent = aplicaVars(x.texto, { nome: disp.nome, serv: disp.serv, atendente: nome }); });
+  });
   $('#main').addEventListener('change', e => {
+    if (e.target.id === 'dServ') { disp.serv = e.target.value; return render() }
+    if (e.target.id === 'impFile') { lerArquivo(e.target.files[0]); return }
+    if (e.target.dataset && 'impOn' in e.target.dataset) { const it = impItens[+e.target.dataset.impOn]; if (it) it.on = e.target.checked; return }
     if (e.target.name === 'categoria') { const o = e.target.closest('form').querySelector('[name=categoriaOutro]'); if (o) { const on = e.target.value === 'outro'; o.classList.toggle('hidden', !on); o.required = on; } }
     if (e.target.id === 'mes') { mes = e.target.value || mes; return render() }
     const s = e.target.closest('[data-act=status]'), card = e.target.closest('.lead');
     if (s && card) upd(card.dataset.col, card.dataset.id, { status: s.value });
   });
   $('#main').addEventListener('submit', e => {
+    const se = e.target.closest('[data-serv-edit]'), me = e.target.closest('[data-msg-edit]');
+    if (se || me) {
+      e.preventDefault(); const f = se || me, o = Object.fromEntries(new FormData(f)); for (const k in o) o[k] = String(o[k]).trim();
+      Promise.resolve(D.update(se ? 'servicos' : 'mensagens', f.closest('.lead').dataset.id, o)).then(() => f.classList.add('hidden')).catch(falha); return;
+    }
     const edit = e.target.closest('[data-portfolio-edit]');
     if (edit) {
       e.preventDefault();
@@ -284,12 +571,43 @@
       Promise.resolve(D.update('feedbacks', entry.id, { midias: [...(entry.midias || []), { nome: o.mediaNome.trim(), url, tipo: o.mediaTipo }] })).then(() => fbm.reset()).catch(falha);
       return;
     }
+    const sl = e.target.closest('[data-slots]');
+    if (sl) {
+      e.preventDefault(); const o = Object.fromEntries(new FormData(sl));
+      const horas = [...new Set((o.horas.match(/\d{1,2}(?:[:h]\d{2})?/g) || []).map(t => { const [h, mi = '00'] = t.split(/[:h]/); return +h < 24 && +mi < 60 ? h.padStart(2, '0') + ':' + mi : '' }).filter(Boolean))];
+      if (!horas.length) { alert('Digite os horários assim: 09:00, 14:30'); return }
+      const novos = [];
+      for (let w = 0; w < +o.semanas; w++) {
+        const d = new Date(o.data + 'T12:00:00'); d.setDate(d.getDate() + 7 * w); const iso = d.toISOString().slice(0, 10);
+        horas.forEach(hora => { if (!data.agenda.some(a => a.data === iso && a.hora === hora && a.resp === o.resp)) novos.push({ tipo: 'livre', slot: true, titulo: 'Horário livre', data: iso, hora, resp: o.resp }) });
+      }
+      dia = o.data; mesAg = dia.slice(0, 7);
+      Promise.all(novos.map(n => D.add('agenda', n))).then(() => { document.activeElement && document.activeElement.blur(); render() }).catch(falha); return;
+    }
+    const bk = e.target.closest('[data-book]');
+    if (bk) {
+      e.preventDefault(); const o = Object.fromEntries(new FormData(bk)); for (const k in o) o[k] = String(o[k]).trim();
+      if (digits(o.tel).length < 10) { alert('Digite o WhatsApp com DDD.'); return }
+      const id = bk.closest('.lead').dataset.id;
+      D.book(id, { ...o, tipo: 'reuniao', titulo: 'Reunião com ' + o.cliente, por: eu }).then(() => {
+        const l = data.leads.find(i => nrm(i.nome) === nrm(o.cliente)); if (l) upd('leads', l.id, { status: 'agendado' });
+        document.activeElement && document.activeElement.blur(); render();
+      }).catch(err => alert(err.message === 'ocupado' ? 'Esse horário acabou de ser ocupado. Escolha outro.' : 'Não foi possível agendar. Verifique a conexão e as permissões.'));
+      return;
+    }
+    const pxf = e.target.closest('[data-pix]');
+    if (pxf) {
+      e.preventDefault(); const o = Object.fromEntries(new FormData(pxf)); for (const k in o) o[k] = String(o[k]).trim();
+      Promise.resolve(D.set('pix', pxf.dataset.pix, o)).then(() => alert('Chave Pix salva.')).catch(falha); return;
+    }
     const fm = e.target.closest('[data-form]'); if (!fm) return;
     e.preventDefault();
     const col = fm.dataset.form, o = Object.fromEntries(new FormData(fm));
     for (const k in o) o[k] = String(o[k]).trim();
     if (col === 'financeiro') o.valor = Number(o.valor.replace(',', '.')) || 0;
     if (col === 'clientes') o.resp = o.resp || eu;
+    if (col === 'vendas') { o.valor = Number(String(o.valor).replace(',', '.')) || 0; o.resp = 'vendas'; o.status = papel === 'vendas' ? 'pendente' : 'confirmada'; }
+    if (col === 'leads') { o.status = 'novo'; o.manual = true; o.data = hoje(); o.hora = new Date().toTimeString().slice(0, 5); }
     if (col === 'projetos') {
       o.valor = Number(o.valor) || 0; o.mensalidade = Number(o.mensalidade) || 0; o.status = 'andamento'; o.midias = []; o.publicado = false;
       const cliente = data.clientes.find(c=>c.id===o.clienteId); o.clienteNome = cliente ? cliente.nome : ''; delete o.clienteId;
@@ -309,14 +627,17 @@
   const typing = () => document.activeElement && document.activeElement.matches('#main input, #main textarea, #main select');
   D.onAuth(u => {
     if (u) {
-      eu = EQUIPE[(u.email || '').toLowerCase()] || null; nome = eu ? PESSOAS[eu] : u.email;
+      const em = (u.email || '').toLowerCase(), socio = EQUIPE[em];
+      papel = socio ? 'socio' : 'vendas'; mine = papel === 'vendas'; eu = socio || 'vendas'; nome = socio ? PESSOAS[socio] : (VENDAS[em] || 'Vendas');
+      $$('.nav-btn').forEach(b => b.classList.toggle('hidden', papel === 'vendas' && !VIEWS_VENDAS.includes(b.dataset.view)));
+      $('.site-btn').classList.toggle('hidden', false);
       $('#lockScreen').classList.add('hidden'); $('#app').classList.remove('hidden');
       $('#userMail').textContent = nome; $('#lockForm').reset();
-      COLS.forEach(c => unsubs.push(D.listen(c, list => { data[c] = list; if (!typing()) render() },
-        () => { $('#main').innerHTML = '<p class="empty">Não foi possível carregar os dados. Confira a conexão e as regras do Firestore.</p>' })));
+      (papel === 'vendas' ? COLS_VENDAS : COLS_TODAS).forEach(c => unsubs.push(D.listen(c, list => { data[c] = list; if (!typing()) render() },
+        () => { $('#main').innerHTML = '<p class="empty">Não foi possível carregar os dados. Confira a conexão e as regras do Firestore.</p>' }, c === 'pix' && papel === 'vendas' ? 'vendas' : undefined)));
       go('inicio');
     } else {
-      unsubs.forEach(f => f()); unsubs = []; data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [] };
+      unsubs.forEach(f => f()); unsubs = []; data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [] };
       $('#app').classList.add('hidden'); $('#lockScreen').classList.remove('hidden');
     }
   });

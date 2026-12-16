@@ -21,11 +21,19 @@
     signIn: (email, senha) => auth.signInWithEmailAndPassword(email, senha).catch(fail),
     reset: email => auth.sendPasswordResetEmail(email).catch(fail),
     signOut: () => auth.signOut(),
-    listen: (c, cb, errCb) => col(c).onSnapshot(
+    listen: (c, cb, errCb, onlyId) => onlyId ? col(c).doc(onlyId).onSnapshot(
+      s => cb(s.exists ? [{ id: s.id, ...s.data() }] : []), e => { console.error(e); errCb && errCb(e) }) : col(c).onSnapshot(
       s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).sort((a, b) => ms(b) - ms(a))),
       e => { console.error(e); errCb && errCb(e) }),
     add: (c, d) => col(c).add({ ...d, criado: firebase.firestore.FieldValue.serverTimestamp() }),
+    set: (c, id, d) => col(c).doc(id).set(d, { merge: true }),
     update: (c, id, d) => col(c).doc(id).update(d),
+    /* só agenda se o horário ainda estiver livre (evita marcar duas vezes) */
+    book: (id, d) => db.runTransaction(async t => {
+      const ref = col('agenda').doc(id), s = await t.get(ref);
+      if (!s.exists || s.data().tipo !== 'livre') throw new Error('ocupado');
+      t.update(ref, d);
+    }),
     remove: (c, id) => col(c).doc(id).delete()
   };
 })();
