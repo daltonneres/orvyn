@@ -92,13 +92,6 @@ nav a:not(.btn):hover{color:var(--lime)}
 .strip.rev .grp span{color:transparent;-webkit-text-stroke:1.5px var(--lilac)}
 .strip.rev .grp span:after{background:var(--lime)}
 @keyframes slide{to{transform:translateX(-50%)}}
-.faixa{position:relative}
-.faixa-ctl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:50%;margin-top:-22px;width:44px;height:44px;display:grid;place-items:center;border:0;background:var(--ink);color:var(--paper);cursor:pointer}
-.faixa-ctl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.rev+.faixa-ctl{right:auto;left:max(12px,env(safe-area-inset-left,0px))}
-.faixa-ctl:hover{color:var(--lime)}
-.faixa-ctl .toca,.faixas-paradas .faixa-ctl .pausa{display:none}.faixas-paradas .faixa-ctl .toca{display:inline}
-.faixas-paradas .strip .track{animation-play-state:paused}
 
 /* Nossa história */
 .story{display:grid;grid-template-columns:1fr 1.3fr;gap:72px;align-items:start}
@@ -331,7 +324,6 @@ dialog .btn.x{padding:13px 20px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
-  .faixa-ctl{display:none}
   html{scroll-behavior:auto}
 }
 

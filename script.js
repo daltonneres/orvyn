@@ -23,16 +23,7 @@
   document.querySelectorAll('.strip').forEach(s => {
     const g = '<div class="grp">' + '<span>Orvyn</span>'.repeat(14) + '</div>';
     s.innerHTML = `<div class="track">${g}${g}</div>`;
-    /* quem se incomoda com movimento pode parar as duas faixas */
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'faixa-ctl';
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pausa" d="M8 5v14M16 5v14"/><path class="toca" d="M8 5l11 7-11 7z"/></svg>';
-    s.after(b);
   });
-  const faixas = document.querySelectorAll('.faixa-ctl');
-  const rotulo = () => { const p = document.documentElement.classList.contains('faixas-paradas'); faixas.forEach(b => b.setAttribute('aria-label', p ? 'Retomar animação da faixa' : 'Pausar animação da faixa')) };
-  faixas.forEach(b => b.addEventListener('click', () => { document.documentElement.classList.toggle('faixas-paradas'); rotulo() }));
-  rotulo();
 
   /* Menu do celular: fecha ao escolher uma seção */
   const menu = $('#menu');

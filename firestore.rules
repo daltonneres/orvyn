@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Sócios: acesso total.
+    function equipe() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'oguilhermedsn@orvyn.com',
+          'daltonjoseneres7@gmail.com'
+        ];
+    }
+    // Vendas: só leads, clientes, agenda, serviços (leitura) e mensagens.
+    function vendas() {
+      return request.auth != null
+        && request.auth.token.email in ['acesso.maria17@gmail.com'];
+    }
+    function interno() { return equipe() || vendas(); }
+
+    match /leads/{id} {
+      // Pedido vindo do site (sem login)
+      allow create: if request.resource.data.keys().hasOnly(['nome','tel','data','hora','assunto','com','status','criado'])
+        && request.resource.data.keys().hasAll(['nome','tel','data','hora','status','criado'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 120
+        && request.resource.data.tel is string && request.resource.data.tel.size() >= 10 && request.resource.data.tel.size() <= 30
+        && request.resource.data.data is string && request.resource.data.data.size() == 10
+        && request.resource.data.hora is string && request.resource.data.hora.size() == 5
+        && (!('assunto' in request.resource.data) || (request.resource.data.assunto is string && request.resource.data.assunto.size() <= 500))
+        && request.resource.data.status == 'novo'
+        && request.resource.data.criado == request.time;
+      // Lead cadastrado à mão no painel (prospecção)
+      allow create: if interno()
+        && request.resource.data.status == 'novo'
+        && request.resource.data.manual == true;
+      allow read: if interno();
+      allow delete: if equipe();
+      allow update: if interno()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','meet'])
+        && request.resource.data.status in ['novo','contatado','agendado','concluido','perdido'];
+    }
+
+    match /clientes/{id} {
+      allow read, create, update: if interno();
+      allow delete: if equipe();
+    }
+    match /agenda/{id} {
+      allow read, create, update: if interno();
+      allow delete: if equipe();
+    }
+
+    match /servicos/{id} {
+      allow read: if interno();
+      allow write: if equipe();
+    }
+    match /mensagens/{id} {
+      allow read, create, update: if interno();
+      allow delete: if equipe();
+    }
+
+    // Comissões: a Maria registra a venda como "pendente"; só os sócios confirmam, pagam e excluem.
+    match /vendas/{id} {
+      allow read: if interno();
+      allow create: if equipe()
+        || (vendas() && request.resource.data.status == 'pendente' && request.resource.data.resp == 'vendas');
+      allow update, delete: if equipe();
+    }
+
+    // Chaves Pix: cada documento é de uma pessoa (dalton, guilherme, vendas). A Maria só enxerga e edita a dela.
+    match /pix/{id} {
+      allow read, write: if equipe() || (vendas() && id == 'vendas');
+    }
+
+    // Portfólio e feedbacks: o site só enxerga os publicados.
+    match /portfolio/{id} {
+      allow read: if equipe() || resource.data.publicado == true;
+      allow write: if equipe();
+    }
+    match /feedbacks/{id} {
+      allow read: if equipe() || resource.data.publicado == true;
+      allow write: if equipe();
+    }
+
+    // Só os sócios.
+    match /projetos/{id}   { allow read, write: if equipe(); }
+    match /financeiro/{id} { allow read, write: if equipe(); }
+
+    // Contratos, termos, cobranças e recibos, e os dados dos sócios e da Orvyn (CPF, endereço): só os sócios.
+    match /documentos/{id} { allow read, write: if equipe(); }
+    match /config/{id}     { allow read, write: if equipe(); }
+    // Dados completos do cliente (CPF, endereço, nascimento, plano) e tickets: só os sócios. A Maria vê só nome, WhatsApp e descrição em /clientes.
+    match /clientesDados/{id} { allow read, write: if equipe(); }
+    match /tickets/{id}       { allow read, write: if equipe(); }
+  }
+}

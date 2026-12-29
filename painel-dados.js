@@ -35,10 +35,26 @@
       if (!s.exists || s.data().tipo !== 'livre') throw new Error('ocupado');
       t.update(ref, d);
     }),
-    /* grava tudo junto ou nada: ['add', colecao, dados] ou ['update', colecao, id, dados] */
+    novoId: c => col(c).doc().id,
+    /* mensalidade: o id é fixo por cliente e mês, então dois aparelhos abertos juntos não criam cobrança repetida */
+    criarMensal: (id, d, cliente, mes, auto) => db.runTransaction(async t => {
+      const doc = col('documentos').doc(id), cli = col('clientesDados').doc(cliente), [s, c] = [await t.get(doc), await t.get(cli)], ult = (c.exists && c.data().ultMens) || '';
+      if (s.exists || (auto && ult >= mes)) return false;
+      t.set(doc, { ...d, criado: firebase.firestore.FieldValue.serverTimestamp() });
+      if (mes > ult) t.set(cli, { ultMens: mes }, { merge: true });
+      return true;
+    }),
+    /* grava tudo junto ou nada: add(col, dados) · novo(col, id, dados) · set(col, id, dados) · update(col, id, dados) · limpa(col, id, campos) · remove(col, id) */
     lote: ops => {
-      const b = db.batch();
-      ops.forEach(([op, c, x, y]) => op === 'add' ? b.set(col(c).doc(), { ...x, criado: firebase.firestore.FieldValue.serverTimestamp() }) : b.update(col(c).doc(x), y));
+      const b = db.batch(), F = firebase.firestore.FieldValue, faz = {
+        add: (c, d) => b.set(col(c).doc(), { ...d, criado: F.serverTimestamp() }),
+        novo: (c, id, d) => b.set(col(c).doc(id), { ...d, criado: F.serverTimestamp() }),
+        set: (c, id, d) => b.set(col(c).doc(id), d, { merge: true }),
+        update: (c, id, d) => b.update(col(c).doc(id), d),
+        limpa: (c, id, ks) => b.update(col(c).doc(id), Object.fromEntries(ks.map(k => [k, F.delete()]))),
+        remove: (c, id) => b.delete(col(c).doc(id))
+      };
+      ops.forEach(([op, ...a]) => faz[op](...a));
       return b.commit();
     },
     remove: (c, id) => col(c).doc(id).delete()

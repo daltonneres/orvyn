@@ -17,11 +17,11 @@
   /* Acesso de vendas: qualquer e-mail que NÃO esteja em EQUIPE entra com acesso restrito (sem projetos, portfólio, feedbacks e financeiro).
      Para mostrar o nome da pessoa no painel, acrescente o e-mail aqui. */
   const VENDAS = { 'acesso.maria17@gmail.com': 'Maria' };
-  const VIEWS_VENDAS = ['inicio', 'leads', 'clientes', 'servicos', 'mensagens', 'agenda', 'comissoes', 'pix', 'config'];
+  const VIEWS_VENDAS = ['inicio', 'leads', 'clientes', 'servicos', 'mensagens', 'agenda', 'comissoes', 'pix', 'calculadora', 'config'];
   /* Regra de comissão da vendedora: 30% por venda e bônus ao passar de 10 vendas no mês */
   const COM = { pct: 30, bonusMais: 10, bonus: 100 };
   const PIXT = { cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', tel: 'Telefone', aleatoria: 'Chave aleatória' };
-  const COLS_TODAS = ['leads', 'clientes', 'projetos', 'portfolio', 'financeiro', 'agenda', 'feedbacks', 'servicos', 'mensagens', 'vendas', 'pix', 'documentos', 'config'];
+  const COLS_TODAS = ['leads', 'clientes', 'projetos', 'portfolio', 'financeiro', 'agenda', 'feedbacks', 'servicos', 'mensagens', 'vendas', 'pix', 'documentos', 'config', 'clientesDados', 'tickets'];
   const COLS_VENDAS = ['leads', 'clientes', 'agenda', 'servicos', 'mensagens', 'vendas', 'pix'];
   const MCAT = { abordagem: 'Primeira abordagem', followup: 'Follow-up', agendamento: 'Agendamento', proposta: 'Proposta', posvenda: 'Pós-venda', outro: 'Outra' };
   const SERV_PADRAO = [
@@ -129,7 +129,7 @@
 
   /* ---------- estado e menu ---------- */
   let papel = 'socio', disp = { nome: '', tel: '', serv: '' }, pf = 'todos', q = '', openNew = false, view = 'inicio', filter = 'todos', mine = true, mes = hoje().slice(0, 7), eu = null, nome = '', unsubs = [];
-  let data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [], documentos: [], config: [] };
+  let data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [], documentos: [], config: [], clientesDados: [], tickets: [] };
   setInterval(() => { const clock = $('#panelClock'); if (clock) clock.textContent = new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' }); }, 60000);
   const menu = $('#sidebarMenu'), toggle = $('#navToggle');
   const abreMenu = on => { menu.classList.toggle('open', on); toggle.classList.toggle('open', on); toggle.setAttribute('aria-expanded', on) };
@@ -159,7 +159,7 @@
   const meta = (...p) => p.filter(Boolean).map(esc).join(' · ');
   const proj = p => item('projetos', p, PCLS[p.status] || 'novo', p.nome, meta(p.clienteNome || p.cliente, p.valor && brl(p.valor), p.mensalidade ? brl(p.mensalidade) + '/mês' : '', p.prazo && 'prazo ' + fmtD(p.prazo), quem(p.resp)),
     `<span class="stamp ${PCLS[p.status] || 'novo'}">${PST[p.status] || ''}</span>${p.prazo && p.status !== 'concluido' && p.prazo < hoje() ? ' <span class="stamp perdido">Atrasado</span>' : ''}`,
-    `<select class="input sel" data-act="status" aria-label="Status">${opts(PST, p.status)}</select>`);
+    `<select class="input sel" data-act="status" aria-label="Status">${opts(PST, p.status)}</select>${edForm('projetos', p)}${btEd}<button class="btn btn-ghost btn-sm" type="button" data-g="prj-tk">Novo ticket</button><button class="btn btn-ghost btn-sm" type="button" data-g="entrega">PDF de entrega</button>`);
   const portfolioItem = p => item('portfolio', p, p.publicado ? 'agendado' : 'novo', p.nome,
     meta(catLabel(p), quem(p.resp), p.exemplo && 'exemplo'),
     `<span class="stamp ${p.publicado ? 'agendado' : 'novo'}">${p.publicado ? 'Publicado' : 'Rascunho'}</span>`,
@@ -168,7 +168,7 @@
     `<span class="stamp ${f.publicado ? 'agendado' : 'novo'}">${f.publicado ? 'No site' : 'Interno'}</span>`,
     `<p class="portfolio-copy"><span class="stars">${stars(f.nota)}</span> “${esc(f.texto)}”</p><button class="btn btn-ghost btn-sm" data-act="auth">${f.autorizado ? 'Autorização ✓' : 'Marcar como autorizado'}</button><button class="btn btn-primary btn-sm" data-act="publish">${f.publicado ? 'Tirar do site' : 'Publicar no site'}</button><p class="portfolio-copy"><b>Anexar mídia</b> (link direto de foto, vídeo ou áudio)</p><form class="media-form" data-fb-media><input class="input" name="mediaNome" placeholder="Nome (ex.: print da conversa)" required><input class="input" name="mediaUrl" type="url" placeholder="Link direto (https://...)" required><select class="input" name="mediaTipo" aria-label="Tipo de mídia"><option value="imagem">Foto / print</option><option value="video">Vídeo</option><option value="audio">Áudio</option><option value="link">Outro link</option></select><button class="btn btn-ghost btn-sm" type="submit">Adicionar mídia</button></form>${(f.midias || []).map(x => `<a class="btn btn-ghost btn-sm" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.nome)}</a>`).join('')}`);
   const fin = f => item('financeiro', f, f.tipo, f.descricao, meta(fmtD(f.data), quem(f.resp)),
-    `<span class="stamp ${f.tipo === 'entrada' ? 'agendado' : 'perdido'}">${f.tipo === 'entrada' ? '+' : '−'} ${brl(f.valor)}</span>`, '');
+    `<span class="stamp ${f.tipo === 'entrada' ? 'agendado' : 'perdido'}">${f.tipo === 'entrada' ? '+' : '−'} ${brl(f.valor)}</span>`, edForm('financeiro', f) + btEd);
   const ag = a => { const t = hoje(), c = a.data === t ? 'agendado' : a.data < t ? 'concluido' : 'novo';
     if (a.tipo === 'reuniao') return item('agenda', a, c, a.titulo, meta(fmtD(a.data) + ' às ' + a.hora, 'com ' + quem(a.resp), a.tel, a.assunto), `<span class="stamp agendado">${a.enviado ? 'Link enviado' : 'Agendada'}</span>`,
       `<input class="input meet" type="url" placeholder="Cole o link do Meet" value="${esc(a.meet || '')}" aria-label="Link do Meet"><a class="btn btn-ghost btn-sm" href="https://meet.google.com/new" target="_blank" rel="noopener">Criar Meet</a><button class="btn btn-primary btn-sm" data-act="send-meet">Enviar link no WhatsApp</button>${a.slot ? '<button class="btn btn-ghost btn-sm" data-act="liberar">Desmarcar</button>' : ''}`);
@@ -310,26 +310,27 @@
   const abrirHorarios = () => `<details class="novo"><summary>${ic('clock')} Abrir horários para reunião</summary><form class="fgrid" data-slots><input class="input" name="data" type="date" value="${dia < hoje() ? hoje() : dia}" min="${hoje()}" required aria-label="Data"><input class="input" name="horas" placeholder="Horários: 09:00, 10:30, 14:00" required><select class="input" name="resp" aria-label="Com quem">${opts({ guilherme: 'Guilherme', dalton: 'Dalton', ambos: 'Os dois' }, eu)}</select><select class="input" name="semanas" aria-label="Repetir"><option value="1">Só nesse dia</option><option value="4">Repetir por 4 semanas</option><option value="8">Repetir por 8 semanas</option></select><button class="btn btn-primary" type="submit">Abrir horários</button></form></details>`;
 
   const fbDe = c => data.feedbacks.filter(f => f.clienteId === c.id || String(f.clienteNome || '').trim().toLowerCase() === String(c.nome || '').trim().toLowerCase());
-  const cliItem = c => item('clientes', c, 'novo', c.nome, meta(c.tel, c.descricao, quem(c.resp), fbDe(c).length && fbDe(c).length + ' feedback(s)'), '', c.tel ? `<a class="btn btn-ghost btn-sm" href="${wa(phone(c.tel), `Olá, ${c.nome}! Aqui é da Orvyn. A sua opinião é muito importante para a gente: como foi trabalhar com a Orvyn? Responda por aqui mesmo, em poucas palavras, e se puder dê uma nota de 1 a 5. Obrigado!`)}" target="_blank" rel="noopener">Pedir feedback</a>` : '').replace('<div class="lead-ctl">', papel === 'vendas' ? '<div class="lead-ctl">' : `${cliForm(c)}<div class="lead-ctl"><button class="btn btn-ghost btn-sm" data-act="cli-edit" type="button">Editar dados</button><button class="btn btn-ghost btn-sm" data-act="cli-doc" type="button">Criar documento</button>`);
+  const cliItem = c => item('clientes', c, c.situacao === 'inativo' ? 'concluido' : 'agendado', c.nome, meta(c.tel, c.descricao, quem(c.resp), c.plano, vMens(c) && brl(vMens(c)) + '/mês', fbDe(c).length && fbDe(c).length + ' feedback(s)'), c.situacao === 'inativo' ? '<span class="stamp concluido">Inativo</span>' : '',
+    (papel === 'vendas' ? '' : '<button class="btn btn-primary btn-sm" data-g="cli" type="button">Abrir cadastro</button><button class="btn btn-ghost btn-sm" data-act="cli-doc" type="button">Criar documento</button><button class="btn btn-ghost btn-sm" data-g="cli-tk" type="button">Novo ticket</button>' + (validUrl(c.pasta, true) ? `<a class="btn btn-ghost btn-sm" href="${esc(validUrl(c.pasta))}" target="_blank" rel="noopener">Pasta</a>` : '')) +
+    (c.tel ? `<a class="btn btn-ghost btn-sm" href="${wa(phone(c.tel), `Olá, ${c.nome}! Aqui é da Orvyn. A sua opinião é muito importante para a gente: como foi trabalhar com a Orvyn? Responda por aqui mesmo, em poucas palavras, e se puder dê uma nota de 1 a 5. Obrigado!`)}" target="_blank" rel="noopener">Pedir feedback</a>` : ''));
   const temEx = () => data.portfolio.some(x => x.exemplo) || data.feedbacks.some(x => x.exemplo);
   const exBanner = () => `<div class="portfolio-import"><span>Quer ver como fica no site? Os exemplos entram já publicados, marcados como “exemplo”, e você remove com um clique.</span><button class="btn btn-ghost btn-sm" data-act="${temEx() ? 'unseed' : 'seed'}">${temEx() ? 'Remover exemplos' : 'Criar exemplos'}</button></div>`;
   const pfChips = () => '<div class="chips">' + ['todos', ...Object.keys(PTYPES)].map(k => `<button class="chip${k === pf ? ' on' : ''}" data-pf="${k}">${k === 'todos' ? 'Todos' : PTYPES[k]} (${k === 'todos' ? data.portfolio.length : data.portfolio.filter(p => p.categoria === k).length})</button>`).join('') + '</div>';
   /* ---------- documentos e configurações (modelos e PDF em painel-docs.js) ---------- */
   const DOC = window.ORVYN_DOCS, semAcesso = {};
-  let dv = null, df = 'todos'; /* dv = documento aberto no formulário; df = filtro da lista */
+  let exAberto = false, dv = null, df = 'todos'; /* dv = documento aberto no formulário; df = filtro da lista */
   const cfgDe = id => data.config.find(x => x.id === id) || {};
   const DST = { emitido: ['novo', 'Emitido'], enviado: ['contatado', 'Enviado'], assinado: ['agendado', 'Assinado'], aberta: ['novo', 'Em aberto'], paga: ['agendado', 'Paga'], cancelado: ['concluido', 'Cancelado'] };
   const ASSINA = { ambos: 'Os dois sócios', dalton: 'Dalton', guilherme: 'Guilherme' };
   const emAberto = () => data.documentos.filter(d => d.tipo === 'cobranca' && d.status === 'aberta').reduce((s, d) => s + (Number(d.valor) || 0), 0);
   const campo = (n, rot, tipo, v, op) => `<label class="campo${tipo === 'area' ? ' largo' : ''}">${rot.replace(' *', '')}${tipo === 'area' ? `<textarea class="input textarea" name="${n}"${/\*$/.test(rot) ? ' required' : ''}>${esc(v)}</textarea>`
     : tipo === 'opcao' ? `<select class="input" name="${n}">${opts(op, v)}</select>`
-    : `<input class="input" name="${n}" value="${esc(v)}" type="${{ valor: 'number', numero: 'number', data: 'date', email: 'email', tel: 'tel' }[tipo] || 'text'}"${tipo === 'valor' ? ' step="0.01" min="0"' : tipo === 'numero' ? ' min="0" step="any"' : ''}${/\*$/.test(rot) ? ' required' : ''}>`}</label>`;
-  const CLI = [['nome', 'Nome ou empresa *'], ['documento', 'CPF ou CNPJ'], ['representante', 'Quem assina pela empresa'], ['tel', 'WhatsApp', 'tel'], ['email', 'E-mail', 'email'], ['endereco', 'Endereço completo, com cidade e UF']];
-  const cliForm = c => `<form class="portfolio-edit hidden" data-cli-edit>${CLI.map(([n, r, t]) => campo(n, r, t, c[n])).join('')}${campo('descricao', 'O que estamos desenvolvendo', '', c.descricao)}<button class="btn btn-primary btn-sm" type="submit">Salvar dados</button></form>`;
-  const doCliente = c => ({ clienteId: c.id, cliNome: c.nome || '', cliDoc: c.documento || '', cliRep: c.representante || '', cliTel: c.tel || '', cliEmail: c.email || '', cliEnd: c.endereco || '' });
+    : `<input class="input" name="${n}" value="${esc(v)}" type="${{ valor: 'number', numero: 'number', data: 'date', email: 'email', tel: 'tel', url: 'url' }[tipo] || 'text'}"${tipo === 'lista' ? ` list="${op}"` : ''}${tipo === 'valor' ? ' step="0.01" min="0"' : tipo === 'numero' ? ' min="0" step="any"' : ''}${/\*$/.test(rot) ? ' required' : ''}>`}</label>`;
+  const doCliente = c => ({ clienteId: c.id, cliNome: c.nome || '', cliDoc: c.documento || '', cliRep: c.representante || '', cliTel: c.tel || '', cliEmail: c.email || '', cliEnd: [c.endereco, c.cidade].filter(Boolean).join(', '), usaSistema: c.usaSistema || '' });
   const novoDoc = (tipo, base = {}) => {
     const ag = cfgDe('agencia'), d = { tipo, data: hoje(), assina: 'ambos' };
     DOC.TIPOS[tipo].campos.forEach(([n, , , p]) => { d[n] = p === '@hoje' ? hoje() : p === '@eu' ? eu : p[0] === '@' ? (ag[p.slice(1)] || DOC.PADROES[p.slice(1)]) : p });
+    if (tipo === 'contrato') d.modelo = 2;
     return { ...d, ...base };
   };
   const proxNumero = tipo => {
@@ -344,12 +345,19 @@
   };
   const faltaDoc = d => {
     const f = [];
-    if (d.tipo === 'cobranca') { if (!(data.pix.find(x => x.id === d.pixDe) || {}).chave) f.push(`a chave Pix de ${PESSOAS[d.pixDe]} (tela Pix)`) }
+    if (d.tipo === 'cobranca') {
+      const px = data.pix.find(x => x.id === d.pixDe) || {}, fp = DOC.forma(d);
+      if (fp === 'Pix' && !px.chave) f.push(`a chave Pix de ${PESSOAS[d.pixDe]} (tela Pix)`);
+      else if (fp === 'Pix' && !DOC.chaveOk(px.tipo, px.chave)) f.push(`corrigir a chave Pix de ${PESSOAS[d.pixDe]}, que não combina com o tipo escolhido (tela Pix)`);
+      if (fp === 'Cartão' && !Number(d.taxa)) f.push('a taxa da maquininha');
+      if (fp === 'Boleto' && !d.linkPag) f.push('o link ou a linha digitável do boleto');
+    }
     else (d.assina === 'ambos' ? ['dalton', 'guilherme'] : [d.assina]).forEach(id => { if (!cfgDe(id).cpf || !cfgDe(id).nome) f.push(`nome completo e CPF de ${PESSOAS[id]} (Configurações)`) });
     if (['contrato', 'cancelamento'].includes(d.tipo) && (!d.cliDoc || !d.cliEnd)) f.push('CPF/CNPJ e endereço do cliente');
     return f;
   };
   const textoFalta = l => `Falta preencher: ${l.join('; ')}. O documento sai sem essa informação.`;
+  const SO_EM = { pixDe: ['Pix'], taxa: ['Cartão'], linkPag: ['Cartão', 'Boleto'] }; /* campos da cobrança que só aparecem em certas formas de pagamento */
   const formDoc = () => {
     const T = DOC.TIPOS[dv.tipo], falta = faltaDoc(dv);
     return `<form class="painel-form" data-doc-form><h2>${dv.id ? 'Editar ' + esc(dv.numero) : esc(T.nome)}</h2><p>${T.desc}. O PDF é baixado ao salvar.</p>
@@ -357,7 +365,7 @@
       <div class="campos"><h3>Cliente</h3>${campo('clienteId', 'Buscar no cadastro', 'opcao', dv.clienteId, { '': 'Digitar os dados', ...Object.fromEntries(data.clientes.map(c => [esc(c.id), esc(c.nome)])) })}
       ${campo('cliNome', 'Nome ou empresa *', '', dv.cliNome)}${campo('cliDoc', 'CPF ou CNPJ', '', dv.cliDoc)}${campo('cliRep', 'Quem assina pela empresa', '', dv.cliRep)}${campo('cliTel', 'WhatsApp', 'tel', dv.cliTel)}${campo('cliEmail', 'E-mail', 'email', dv.cliEmail)}${campo('cliEnd', 'Endereço completo', '', dv.cliEnd)}
       <h3>Documento</h3>${data.projetos.length ? campo('projetoId', 'Puxar de um projeto', 'opcao', dv.projetoId, { '': 'Nenhum', ...Object.fromEntries(data.projetos.map(p => [esc(p.id), esc(p.nome)])) }) : ''}
-      ${T.campos.map(([n, r, t, , op]) => campo(n, r, t, dv[n], op)).join('')}
+      ${T.campos.filter(([n]) => dv.tipo !== 'cobranca' || !SO_EM[n] || SO_EM[n].includes(DOC.forma(dv))).map(([n, r, t, , op]) => campo(n, r, t, dv[n], op)).join('')}
       ${campo('assina', { recibo: 'Quem recebeu', cobranca: 'Serviço de quem' }[dv.tipo] || 'Quem assina pela Orvyn', 'opcao', dv.assina, ASSINA)}${campo('data', 'Data do documento *', 'data', dv.data)}</div>
       <div class="lead-ctl"><button class="btn btn-primary" type="submit">Salvar e baixar PDF</button><button class="btn btn-ghost" type="button" data-doc="fechar">Cancelar</button></div></form>`;
   };
@@ -365,9 +373,9 @@
     const venc = d.tipo === 'cobranca' && d.status === 'aberta' && d.vencimento && d.vencimento < hoje(), [cls, rot] = venc ? ['perdido', 'Vencida'] : DST[d.status] || DST.emitido, T = DOC.TIPOS[d.tipo];
     if (!T) return '';
     const fechado = d.status === 'assinado' || d.status === 'paga' || d.tipo === 'recibo';
-    return item('documentos', d, cls, d.cliNome || T.nome, meta(T.nome, d.numero, Number(d.valor) && brl(d.valor), d.tipo === 'cobranca' ? 'vence ' + fmtD(d.vencimento) : fmtD(d.data)), d.tipo === 'recibo' ? '' : `<span class="stamp ${cls}">${rot}</span>`,
+    return item('documentos', d, cls, d.cliNome || T.nome, meta(T.nome, d.numero, Number(d.valor) && brl(d.tipo === 'cobranca' ? DOC.totalDe(d) : d.valor), ['cobranca', 'recibo'].includes(d.tipo) && DOC.forma(d), d.tipo === 'cobranca' ? 'vence ' + fmtD(d.vencimento) : fmtD(d.data)), d.tipo === 'recibo' ? '' : `<span class="stamp ${cls}">${rot}</span>`,
       `<p class="portfolio-copy">${esc(d.servico)}</p><button class="btn btn-primary btn-sm" data-doc="baixar">Baixar PDF</button><button class="btn btn-ghost btn-sm" data-doc="enviar">Enviar ao cliente</button>` +
-      (d.tipo === 'cobranca' && d.status === 'aberta' ? '<button class="btn btn-ghost btn-sm" data-doc="pagar">Recebi o pagamento</button>' : '') +
+      (d.tipo === 'cobranca' && d.status === 'aberta' ? '<button class="btn btn-ghost btn-sm" data-doc="pagar">Recebi o pagamento</button><button class="btn btn-ghost btn-sm" data-g="lembrar" type="button">Lembrar no WhatsApp</button>' : '') +
       (fechado ? '' : '<button class="btn btn-ghost btn-sm" data-doc="editar">Editar</button>') +
       (['cobranca', 'recibo'].includes(d.tipo) ? '' : `<select class="input sel" data-act="status" aria-label="Situação">${opts({ emitido: 'Emitido', enviado: 'Enviado', assinado: 'Assinado', cancelado: 'Cancelado' }, d.status)}</select>`));
   };
@@ -376,6 +384,7 @@
     const l = vis(data.documentos).filter(d => df === 'todos' || d.tipo === df);
     return head('Documentos', 'Contratos, termos, cobranças e recibos em PDF, já com os dados da Orvyn e do cliente.') + avisoRegras('documentos') +
       `<div class="doc-tipos">${Object.entries(DOC.TIPOS).map(([k, t]) => `<button class="doc-tipo${dv && !dv.id && dv.tipo === k ? ' on' : ''}" type="button" data-doc-tipo="${k}">${ic(t.ico)}<b>${t.nome}</b><small>${t.desc}</small></button>`).join('')}</div>` + (dv ? formDoc() : '') +
+      `<details class="novo"${exAberto ? ' open' : ''} data-exemplos><summary>Ver exemplos preenchidos</summary><div class="imp-body"><p class="portfolio-copy">Um PDF completo de cada documento, com dados fictícios. Abre em outra aba e nada é salvo.</p><div class="lead-ctl">${Object.entries(DOC.TIPOS).map(([k, t]) => `<button class="btn btn-ghost btn-sm" type="button" data-exemplo="${k}">${t.nome}</button>`).join('')}</div></div></details>` +
       `<h2 class="sec-title">Emitidos</h2><div class="chips">${['todos', ...Object.keys(DOC.TIPOS)].map(k => { const n = data.documentos.filter(d => k === 'todos' || d.tipo === k).length; return k === 'todos' || n ? `<button class="chip${k === df ? ' on' : ''}" data-df="${k}">${k === 'todos' ? 'Todos' : DOC.TIPOS[k].nome} (${n})</button>` : '' }).join('')}</div>` +
       (l.length ? l.map(docItem).join('') : empty('Nenhum documento aqui ainda. Escolha um modelo acima para criar o primeiro.'));
   };
@@ -390,7 +399,155 @@
       cfgForm(eu, 'Meus dados', 'Aparecem nos documentos que você assina.', SOCIO) +
       cfgForm(eu === 'dalton' ? 'guilherme' : 'dalton', `Dados de ${PESSOAS[eu === 'dalton' ? 'guilherme' : 'dalton']}`, 'Necessários para os contratos assinados pelos dois.', SOCIO) +
       cfgForm('agencia', 'Orvyn', 'Deixe o CNPJ em branco se ainda não houver: os contratos saem em nome dos dois sócios.', [['razao', 'Nome ou razão social', '', 'Orvyn'], ['documento', 'CNPJ'], ['endereco', 'Endereço'], ['cidade', 'Cidade/UF que aparece na assinatura'], ['email', 'E-mail', 'email', 'agencia.orvyn@gmail.com'], ['tel', 'WhatsApp', 'tel'], ['foro', 'Foro dos contratos (cidade/UF)'],
-        ['entrada', 'Entrada padrão (%)', 'numero', DOC.PADROES.entrada], ['revisoes', 'Rodadas de ajustes', 'numero', DOC.PADROES.revisoes], ['garantia', 'Garantia (dias)', 'numero', DOC.PADROES.garantia], ['multa', 'Multa por atraso (%)', 'numero', DOC.PADROES.multa], ['juros', 'Juros ao mês (%)', 'numero', DOC.PADROES.juros], ['aviso', 'Aviso para cancelar mensalidade (dias)', 'numero', DOC.PADROES.aviso]]));
+        ['entrada', 'Entrada padrão (%)', 'numero', DOC.PADROES.entrada], ['revisoes', 'Rodadas de ajustes', 'numero', DOC.PADROES.revisoes], ['garantia', 'Garantia (dias)', 'numero', DOC.PADROES.garantia], ['taxa', 'Taxa da maquininha (%)', 'numero', ''], ['multa', 'Multa por atraso (%)', 'numero', DOC.PADROES.multa], ['juros', 'Juros ao mês (%)', 'numero', DOC.PADROES.juros], ['aviso', 'Aviso para cancelar mensalidade (dias)', 'numero', DOC.PADROES.aviso]]));
+
+  /* ---------- clientes completos, mensalidades, tickets e calculadora ---------- */
+  /* Só estes campos ficam em /clientes, que a equipe de vendas lê. O resto vai para /clientesDados, só dos sócios. */
+  const CLI_ABERTO = ['nome', 'tel', 'descricao', 'resp'];
+  const CLI_PRIV = ['documento', 'representante', 'email', 'endereco', 'cidade', 'nascimento', 'tipo', 'clienteDesde', 'situacao', 'carteira', 'pasta', 'emergNome', 'emergTel', 'indicadoPor', 'obs', 'usaSistema', 'plano', 'valorPlano', 'diaVenc', 'formaPag', 'cobranca', 'pixDe', 'auto'];
+  const SN = { sim: 'Sim', nao: 'Não' }, UM = { dalton: 'Dalton', guilherme: 'Guilherme' };
+  let brutoCli = [], fv = null, fvIni = '', autoFeito = false, avisoMens = '', mesMens = hoje().slice(0, 7), tkCli = '';
+  const chegou = new Set();
+  const juntaClientes = () => { const m = new Map(data.clientesDados.map(d => [d.id, d])); data.clientes = brutoCli.map(c => ({ ...c, ...(m.get(c.id) || {}), id: c.id })) };
+  const recebe = (c, list) => {
+    if (c === 'clientes') brutoCli = list; else data[c] = list;
+    if (c === 'clientes' || c === 'clientesDados') juntaClientes();
+    chegou.add(c);
+    if (papel === 'socio' && !autoFeito && ['clientes', 'clientesDados', 'documentos', 'config', 'pix'].every(x => chegou.has(x))) { autoFeito = true; autoMens() }
+  };
+  const expostos = () => brutoCli.filter(c => CLI_PRIV.some(k => c[k]));
+  const salvaCliente = (id, o) => {
+    const novo = !id, cid = id || D.novoId('clientes'), velho = brutoCli.find(c => c.id === cid) || {}, tem = CLI_PRIV.filter(k => k in velho), ops = [];
+    const aberto = Object.fromEntries(CLI_ABERTO.filter(k => k in o).map(k => [k, o[k]])), dados = data.clientesDados.find(c => c.id === cid) || {};
+    const priv = { ...Object.fromEntries(tem.filter(k => !dados[k]).map(k => [k, velho[k]])), ...Object.fromEntries(Object.entries(o).filter(([k]) => CLI_PRIV.includes(k) || k === 'ultMens')) };
+    if (novo) ops.push(['novo', 'clientes', cid, aberto]); else if (Object.keys(aberto).length) ops.push(['update', 'clientes', cid, aberto]);
+    if (Object.keys(priv).length) ops.push(['set', 'clientesDados', cid, priv]);
+    if (tem.length) ops.push(['limpa', 'clientes', cid, tem]);
+    return ops.length ? D.lote(ops).then(() => cid) : Promise.resolve(cid);
+  };
+  const apagaCliente = id => D.lote([['remove', 'clientes', id], ...(semAcesso.clientesDados ? [] : [['remove', 'clientesDados', id]])]);
+  const doPorNome = (id, n) => data.clientes.find(c => c.id === id) || (n ? data.clientes.find(c => nrm(c.nome) === nrm(n)) : undefined);
+
+  const abreFv = x => { fv = x; fvIni = JSON.stringify(x) };
+  const sujo = () => fv && JSON.stringify(fv) !== fvIni;
+  const novoCliente = (base = {}) => ({ k: 'cliente', tipo: 'pf', clienteDesde: hoje(), situacao: 'ativo', carteira: 'orvyn', resp: eu, usaSistema: 'nao', diaVenc: '10', formaPag: 'Pix', cobranca: 'ambos', pixDe: eu, auto: 'nao', ...base });
+  const formCliente = () => {
+    const f = fv, c = (n, r, t, op) => campo(n, r, t, f[n], op);
+    return `<form class="painel-form" data-fv><h2>${f.id ? 'Editar cliente' : 'Novo cliente'}</h2><p>Só o nome é obrigatório. A equipe de vendas vê apenas nome, WhatsApp, responsável e o que estamos desenvolvendo.</p><div class="campos">
+      <h3>Dados</h3>${c('nome', 'Nome ou empresa *')}${c('tipo', 'Tipo', 'opcao', { pf: 'Pessoa física', pj: 'Empresa' })}${c('documento', f.tipo === 'pj' ? 'CNPJ' : 'CPF')}${f.tipo === 'pj' ? c('representante', 'Quem assina pela empresa') : c('nascimento', 'Data de nascimento', 'data')}
+      ${c('tel', 'WhatsApp com DDD', 'tel')}${c('email', 'E-mail', 'email')}${c('endereco', 'Endereço (rua, número e bairro)')}${c('cidade', 'Cidade/UF')}
+      <h3>Contato de emergência</h3>${c('emergNome', 'Nome')}${c('emergTel', 'Telefone', 'tel')}
+      <h3>Relacionamento</h3>${c('carteira', 'Carteira', 'opcao', { orvyn: 'Orvyn', dalton: 'Dalton', guilherme: 'Guilherme' })}${c('resp', 'Responsável', 'opcao', PESSOAS)}${c('clienteDesde', 'Cliente desde', 'data')}${c('situacao', 'Situação', 'opcao', { ativo: 'Ativo', inativo: 'Inativo' })}
+      ${c('indicadoPor', 'Indicado por', 'lista', 'dlInd')}${c('descricao', 'O que estamos desenvolvendo')}${c('pasta', 'Pasta de documentos (link)', 'url')}
+      <h3>Plano e cobrança</h3>${c('plano', 'Plano contratado', 'lista', 'dlPlano')}${c('valorPlano', 'Mensalidade (R$)', 'valor')}${c('diaVenc', 'Dia do vencimento', 'numero')}${c('formaPag', 'Forma de pagamento', 'opcao', { Pix: 'Pix', Dinheiro: 'Dinheiro', Cartão: 'Cartão', Boleto: 'Boleto' })}
+      ${c('cobranca', 'De quem é a receita', 'opcao', { ambos: 'Dividida entre os dois', ...UM })}${c('pixDe', 'Pix de quem recebe', 'opcao', UM)}${c('auto', 'Criar a cobrança todo mês', 'opcao', SN)}${c('usaSistema', 'Usa sistema (pode ser bloqueado)', 'opcao', SN)}
+      ${c('obs', 'Observações', 'area')}</div>
+      <datalist id="dlInd">${data.clientes.filter(x => x.id !== f.id).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist><datalist id="dlPlano">${data.servicos.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
+      <div class="lead-ctl"><button class="btn btn-primary" type="submit">Salvar cliente</button><button class="btn btn-ghost" type="button" data-g="fecha">Cancelar</button></div></form>`;
+  };
+  const avisoCli = () => semAcesso.clientesDados ? '<div class="aviso">O banco ainda não liberou o cadastro completo. Publique as novas regras do Firestore antes de salvar clientes.</div>'
+    : expostos().length ? `<div class="portfolio-import"><span>${expostos().length} cliente(s) têm CPF, endereço ou outros dados no cadastro que a equipe de vendas consegue ler.</span><button class="btn btn-primary btn-sm" type="button" data-g="protege">Mover para a área dos sócios</button></div>` : '';
+
+  /* edição rápida de projeto e lançamento, dentro do próprio cartão */
+  const edForm = (col, x) => `<form class="portfolio-edit hidden" data-ed="${col}">${(col === 'projetos'
+    ? [['nome', 'Nome *'], ['clienteId', 'Cliente', 'opcao', { '': 'Sem cliente', ...Object.fromEntries(data.clientes.map(c => [esc(c.id), esc(c.nome)])) }], ['descricao', 'Descrição'], ['valor', 'Valor total (R$)', 'valor'], ['mensalidade', 'Mensalidade (R$)', 'valor'], ['prazo', 'Prazo', 'data']]
+    : [['tipo', 'Tipo', 'opcao', { entrada: 'Entrada', saida: 'Saída' }], ['descricao', 'Descrição *'], ['valor', 'Valor (R$) *', 'valor'], ['data', 'Data *', 'data']]).map(([n, r, t, op]) => campo(n, r, t, n === 'clienteId' ? (doPorNome(x.clienteId, x.clienteNome) || {}).id || '' : x[n], op)).join('')}${campo('resp', 'Responsável', 'opcao', x.resp, PESSOAS)}<button class="btn btn-primary btn-sm" type="submit">Salvar</button><button class="btn btn-ghost btn-sm" type="button" data-g="ed">Cancelar</button></form>`;
+  const btEd = '<button class="btn btn-ghost btn-sm" type="button" data-g="ed">Editar</button>';
+
+  /* ---------- mensalidades ---------- */
+  const vMens = c => Number(c.valorPlano) || 0;
+  const comPlano = () => data.clientes.filter(c => c.situacao !== 'inativo' && vMens(c) > 0);
+  const nomeMes = m => new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const somaMes = (m, n) => { const [y, k] = m.split('-').map(Number), d = new Date(y, k - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+  const docMens = (c, m) => data.documentos.find(d => d.id === `men-${c.id}-${m}`);
+  const vencDe = (c, m) => { const [y, k] = m.split('-').map(Number); return `${m}-${String(Math.min(Math.max(1, Math.floor(Number(c.diaVenc)) || 10), new Date(y, k, 0).getDate())).padStart(2, '0')}` };
+  const jaCliente = (c, m) => !c.clienteDesde || c.clienteDesde.slice(0, 7) <= m;
+  const cobrancaMes = (c, m) => {
+    const d = novoDoc('cobranca', { ...doCliente(c), servico: `Mensalidade de ${nomeMes(m)}${c.plano ? ': ' + c.plano : ''}`, valor: vMens(c), vencimento: vencDe(c, m), pagamento: c.formaPag || 'Pix', pixDe: c.pixDe || (c.cobranca in UM ? c.cobranca : eu), assina: c.cobranca || 'ambos', mensal: m });
+    d.numero = `COB-${m.slice(2).replace('-', '')}-${c.id.slice(-5).toUpperCase()}`; d.titulo = `${d.numero} ${d.cliNome}`; d.status = 'aberta'; d.hora = new Date().toTimeString().slice(0, 5); d.ctx = contexto(d);
+    return d;
+  };
+  /* sem a chave Pix a cobrança sairia sem como pagar; as outras faltas (taxa, link do boleto) podem ser completadas depois */
+  const semPix = c => (c.formaPag || 'Pix') === 'Pix' ? faltaDoc(cobrancaMes(c, mesMens))[0] : '';
+  const criaMens = (c, m, auto) => D.criarMensal(`men-${c.id}-${m}`, cobrancaMes(c, m), c.id, m, auto);
+  const autoMens = async () => {
+    const atual = hoje().slice(0, 7); let n = 0, erro = 0;
+    for (const c of comPlano().filter(x => x.auto === 'sim' && x.ultMens && !semPix(x))) {
+      for (let m = somaMes(c.ultMens, 1), i = 0; m <= atual && i < 12; m = somaMes(m, 1), i++) { if (!jaCliente(c, m)) continue; try { if (await criaMens(c, m, true)) n++ } catch (e) { console.error(e); erro++; break } }
+    }
+    if (n || erro) { avisoMens = [n && `${n} cobrança(s) de mensalidade criada(s) automaticamente. Falta enviar aos clientes.`, erro && 'Algumas mensalidades não puderam ser criadas. Tente pela tela Mensalidades.'].filter(Boolean).join(' '); if (!typing()) render() }
+  };
+  const projSoltos = () => data.projetos.filter(p => p.status !== 'concluido' && Number(p.mensalidade) > 0 && !vMens(doPorNome(p.clienteId, p.clienteNome) || {}));
+  const totalMensal = () => mineOf(comPlano()).reduce((s, c) => s + vMens(c), 0) + mineOf(projSoltos()).filter(p => p.status === 'andamento').reduce((s, p) => s + Number(p.mensalidade), 0);
+  const pendMens = () => comPlano().filter(c => jaCliente(c, mesMens) && !docMens(c, mesMens));
+  const telaMens = () => {
+    const pend = pendMens(), feitas = data.documentos.filter(d => d.mensal === mesMens && d.tipo === 'cobranca'), s = f => feitas.filter(f).reduce((t, d) => t + (Number(d.valor) || 0), 0), prontos = pend.filter(c => !semPix(c)), soltos = projSoltos();
+    const card = (t, v, cl) => `<div class="stat-card"><span class="stat-label">${t}</span><span class="stat-value sm ${cl}">${v}</span></div>`;
+    return head('Mensalidades', 'Uma cobrança por cliente em cada mês, sem repetir. Quem está no automático é lançado quando um dos sócios abre o painel.') + avisoRegras('documentos') + avisoCli() + (avisoMens ? `<div class="aviso">${esc(avisoMens)}</div>` : '') +
+      `<div class="fgrid"><input class="input" type="month" id="mesMens" value="${esc(mesMens)}" aria-label="Mês"></div><div class="cards-grid finance-cards">${card('Previsto', brl(s(() => true) + pend.reduce((t, c) => t + vMens(c), 0)), '')}${card('Recebido', brl(s(d => d.status === 'paga')), 'agendado')}${card('Em aberto', brl(s(d => d.status === 'aberta')), 'contatado')}${card('Ainda não gerado', brl(pend.reduce((t, c) => t + vMens(c), 0)), 'novo')}</div>` +
+      (pend.length ? `<div class="sec-linha"><h2 class="sec-title">Falta gerar (${pend.length})</h2>${prontos.length ? `<button class="btn btn-primary btn-sm" type="button" data-g="gera-todas">Gerar ${prontos.length} cobrança${prontos.length > 1 ? 's' : ''}</button>` : ''}</div>` +
+        pend.map(c => `<article class="lead st-novo" data-cli="${esc(c.id)}"><div class="lead-top"><div><h3>${esc(c.nome)}</h3><div class="lead-meta">${meta(c.plano, brl(vMens(c)), 'vence ' + fmtD(vencDe(c, mesMens)), c.formaPag || 'Pix', c.auto === 'sim' && 'automático')}</div></div></div>${semPix(c) ? `<p class="portfolio-copy">Falta: ${esc(semPix(c))}</p>` : ''}<div class="lead-ctl"><button class="btn btn-primary btn-sm" type="button" data-g="gera"${semPix(c) ? ' disabled' : ''}>Gerar cobrança</button><button class="btn btn-ghost btn-sm" type="button" data-g="cli">Editar plano</button></div></article>`).join('') : '') +
+      `<h2 class="sec-title">Geradas em ${esc(nomeMes(mesMens))}</h2>` + (feitas.length ? feitas.map(docItem).join('') : empty(comPlano().length ? 'Nenhuma mensalidade gerada neste mês.' : 'Nenhum cliente com plano. Abra Clientes e preencha o valor da mensalidade.')) +
+      (soltos.length ? '<h2 class="sec-title">Projetos com mensalidade fora do cadastro do cliente</h2>' + soltos.map(p => { const c = doPorNome(p.clienteId, p.clienteNome); return `<article class="lead st-novo" data-prj="${esc(p.id)}"><div class="lead-top"><div><h3>${esc(p.nome)}</h3><div class="lead-meta">${meta(p.clienteNome || 'sem cliente', brl(p.mensalidade) + '/mês')}</div></div></div><div class="lead-ctl">${c ? '<button class="btn btn-ghost btn-sm" type="button" data-g="passa">Passar para o cadastro do cliente</button>' : '<span class="portfolio-copy">Edite o projeto e escolha o cliente.</span>'}</div></article>` }).join('') : '');
+  };
+  /* quem está devendo e quem vence nos próximos 5 dias */
+  const aCobrar = () => data.documentos.filter(d => d.tipo === 'cobranca' && d.status === 'aberta' && d.vencimento && d.vencimento <= diaMais(5)).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const msgLembrete = d => {
+    const h = hoje(), quando = d.vencimento < h ? `venceu em ${fmtD(d.vencimento)}` : d.vencimento === h ? 'vence hoje' : `vence em ${fmtD(d.vencimento)}`, px = (d.ctx || {}).pix || {};
+    return `Olá, ${d.cliNome}! Aqui é da Orvyn. Passando para lembrar da cobrança de ${brl(DOC.totalDe(d))}, referente a ${d.servico}, que ${quando}.` + (d.usaSistema === 'sim' && d.vencimento < h ? ' Com mais de 15 dias de atraso, o sistema pode ser bloqueado, conforme o contrato, até o pagamento ser confirmado.' : '') +
+      (DOC.forma(d) === 'Pix' && px.chave ? `\n\nPix copia e cola:\n${DOC.pixCopiaECola({ ...px, valor: d.valor })}` : d.linkPag ? `\n\nPara pagar: ${d.linkPag}` : '') + '\n\nSe você já pagou, pode desconsiderar esta mensagem.';
+  };
+
+  /* ---------- tickets ---------- */
+  const TST = { aberto: 'A fazer', fazendo: 'Fazendo', cliente: 'Aguardando cliente', entregue: 'Entregue' }, TPR = { urgente: 'Urgente', alta: 'Alta', normal: 'Normal', baixa: 'Baixa' }, TCL = { urgente: 'perdido', alta: 'contatado', normal: 'novo', baixa: 'concluido' };
+  const novoTicket = (base = {}) => ({ k: 'ticket', titulo: '', prioridade: 'normal', status: 'aberto', resp: eu, prazo: '', ...base });
+  const formTicket = () => { const f = fv, c = (n, r, t, op) => campo(n, r, t, f[n], op); return `<form class="painel-form" data-fv><h2>${f.id ? 'Editar ticket #' + esc(f.numero) : 'Novo ticket'}</h2><div class="campos">${c('titulo', 'O que precisa ser feito *')}${c('clienteId', 'Cliente', 'opcao', { '': 'Interno, sem cliente', ...Object.fromEntries(data.clientes.map(x => [esc(x.id), esc(x.nome)])) })}${c('projetoId', 'Projeto', 'opcao', { '': 'Nenhum', ...Object.fromEntries(data.projetos.map(x => [esc(x.id), esc(x.nome)])) })}${c('prioridade', 'Prioridade', 'opcao', TPR)}${c('resp', 'Quem faz', 'opcao', { dalton: 'Dalton', guilherme: 'Guilherme', ambos: 'Os dois' })}${c('prazo', 'Prazo', 'data')}${c('status', 'Situação', 'opcao', TST)}${c('descricao', 'Detalhes', 'area')}</div><div class="lead-ctl"><button class="btn btn-primary" type="submit">Salvar ticket</button><button class="btn btn-ghost" type="button" data-g="fecha">Cancelar</button></div></form>` };
+  const tkItem = t => {
+    const c = data.clientes.find(x => x.id === t.clienteId), p = data.projetos.find(x => x.id === t.projetoId), atras = t.prazo && t.prazo < hoje() && t.status !== 'entregue', notas = t.notas || [];
+    return `<article class="lead tk st-${TCL[t.prioridade] || 'novo'}" data-col="tickets" data-id="${esc(t.id)}"><div class="lead-meta">#${esc(t.numero)} · ${esc(TPR[t.prioridade] || '')}${atras ? ' · <b class="neg">atrasado</b>' : ''}</div><h3>${esc(t.titulo)}</h3><div class="lead-meta">${meta(c ? c.nome : t.clienteNome || 'Interno', p && p.nome, t.prazo && 'prazo ' + fmtD(t.prazo), quem(t.resp))}</div>${t.descricao ? `<p class="portfolio-copy tk-txt">${esc(t.descricao)}</p>` : ''}
+      <details class="tk-notas"><summary>Andamento (${notas.length})</summary>${notas.map(n => `<p><b>${esc(quem(n.por))}, ${fmtD(n.data)}:</b> ${esc(n.texto)}</p>`).join('')}<form data-nota><input class="input" name="texto" placeholder="O que foi feito" aria-label="Anotação" required><button class="btn btn-ghost btn-sm" type="submit">Anotar</button></form></details>
+      <select class="input sel" data-act="status" aria-label="Situação">${opts(TST, t.status)}</select><div class="lead-ctl"><button class="btn btn-ghost btn-sm" type="button" data-g="tk-ed">Editar</button><button class="btn btn-ghost btn-sm" type="button" data-g="entrega">PDF de entrega</button><button class="btn btn-danger btn-sm" data-act="del">Excluir</button></div></article>`;
+  };
+  const telaTickets = () => {
+    const ord = Object.keys(TPR), l = vis(mineOf(data.tickets)).filter(t => !tkCli || t.clienteId === tkCli).sort((a, b) => ord.indexOf(a.prioridade) - ord.indexOf(b.prioridade) || (a.prazo || '9').localeCompare(b.prazo || '9')), cl = data.clientes.filter(c => data.tickets.some(t => t.clienteId === c.id));
+    return head('Tickets', 'O que cada um está fazendo, para quem e até quando.', 1) + avisoRegras('tickets') + (fv && fv.k === 'ticket' ? formTicket() : `<div class="tk-topo"><button class="btn btn-primary" type="button" data-g="tk-novo">${ic('plus')} Novo ticket</button>${cl.length ? `<select class="input sel" id="tkCli" aria-label="Filtrar por cliente"><option value="">Todos os clientes</option>${cl.map(c => `<option value="${esc(c.id)}"${c.id === tkCli ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select>` : ''}</div>`) +
+      `<div class="quadro">${Object.entries(TST).map(([k, n]) => { const x = l.filter(t => t.status === k); return `<section><h2>${n} <span>${x.length}</span></h2>${(k === 'entregue' ? x.slice(0, 15) : x).map(tkItem).join('') || '<p class="quadro-vazio">Nada aqui.</p>'}</section>` }).join('')}</div>`;
+  };
+
+  /* ---------- calculadora ---------- */
+  let cc = { exp: '', valor: '', taxa: '', parc: '1', atr: '', venc: '', pago: hoje() };
+  const numBR = s => { s = String(s ?? '').trim(); return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s) };
+  /* lê a conta sem executar código; "200 + 10%" soma 10% de 200 */
+  const conta = txt => {
+    const t = String(txt).replace(/\s|R\$/g, '').replace(/[x×*]/gi, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').match(/[\d.,]+|[-+*/()%]|./g) || []; let i = 0;
+    const erro = () => { throw new Error('conta') };
+    const fator = () => {
+      const k = t[i++]; if (k === '-') { const f = fator(); return { v: -f.v, p: f.p } } if (k === '+') return fator();
+      let v; if (k === '(') { v = soma2(); if (t[i++] !== ')') erro() } else { v = /^[\d.,]+$/.test(k || '') ? numBR(k) : NaN; if (!Number.isFinite(v)) erro() }
+      let p = false; while (t[i] === '%') { i++; v /= 100; p = true } return { v, p };
+    };
+    const termo = () => { let a = fator(); while (t[i] === '*' || t[i] === '/') { const o = t[i++], b = fator(); a = { v: o === '*' ? a.v * b.v : a.v / b.v, p: false } } return a };
+    const soma2 = () => { let a = termo().v; while (t[i] === '+' || t[i] === '-') { const o = t[i++], b = termo(), n = b.p ? a * b.v : b.v; a = o === '+' ? a + n : a - n } return a };
+    const r = soma2(); if (i < t.length || !Number.isFinite(r)) erro(); return Math.round((r + Number.EPSILON) * 1e8) / 1e8;
+  };
+  const fmtN = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
+  const resConta = () => { if (!cc.exp.trim()) return '0'; try { return fmtN(conta(cc.exp)) } catch (e) { return '…' } };
+  const resCartao = () => {
+    const v = numBR(cc.valor), t = numBR(cc.taxa) / 100, n = Math.max(1, Math.floor(numBR(cc.parc)) || 1); if (!(v > 0) || !(t >= 0 && t < 1)) return 'Preencha o valor e a taxa.';
+    const tot = Math.round(v * (1 + t) * 100) / 100, liq = Math.round(v / (1 - t) * 100) / 100;
+    return `Cobrar com a taxa somada: <b>${brl(tot)}</b>${n > 1 ? `, em ${n}x de ${brl(tot / n)}` : ''}.<br>Para sobrarem exatos ${brl(v)}: <b>${brl(liq)}</b>${n > 1 ? `, em ${n}x de ${brl(liq / n)}` : ''}.`;
+  };
+  const resAtraso = () => {
+    const v = numBR(cc.atr), a = { ...DOC.PADROES, ...Object.fromEntries(Object.entries(cfgDe('agencia')).filter(([, x]) => x !== '')) }; if (!(v > 0) || !cc.venc || !cc.pago) return 'Preencha o valor e as datas.';
+    const dias = Math.round((Date.parse(cc.pago) - Date.parse(cc.venc)) / 864e5); if (dias <= 0) return `Sem atraso: <b>${brl(v)}</b>.`;
+    const mu = v * numBR(a.multa) / 100, ju = v * numBR(a.juros) / 100 / 30 * dias;
+    return `${dias} dia(s) de atraso: <b>${brl(v + mu + ju)}</b>.<br>Multa de ${esc(a.multa)}%: ${brl(mu)}. Juros de ${esc(a.juros)}% ao mês: ${brl(ju)}.`;
+  };
+  const telaCalc = () => { if (!cc.taxa) cc.taxa = cfgDe('agencia').taxa || ''; const c = (n, r, t) => campo('c_' + n, r, t, cc[n]);
+    return head('Calculadora', 'Contas do dia a dia, taxa da maquininha e atraso.') + `<div class="calc-grid"><section class="painel-form calc"><label class="campo">Conta<input class="input" id="cExp" name="c_exp" inputmode="decimal" autocomplete="off" value="${esc(cc.exp)}" placeholder="Ex.: 1.800 / 2 + 10%"></label><output id="rConta" class="calc-res">${resConta()}</output>
+      <div class="teclas">${['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', ',', '%', '='].map(k => `<button type="button" data-tecla="${k}"${k === 'C' ? ' aria-label="Limpar"' : ''}${'÷×−+='.includes(k) ? ' class="op"' : ''}>${k}</button>`).join('')}<button type="button" data-tecla="⌫" class="larga">Apagar último</button></div></section>
+      <div><section class="painel-form"><h2>Cartão</h2><div class="campos">${c('valor', 'Valor do serviço (R$)')}${c('taxa', 'Taxa da maquininha (%)')}${c('parc', 'Parcelas')}</div><p class="calc-txt" id="rCartao">${resCartao()}</p></section>
+      ${papel === 'vendas' ? '' : `<section class="painel-form"><h2>Pagamento atrasado</h2><div class="campos">${c('atr', 'Valor (R$)')}${c('venc', 'Vencimento', 'data')}${c('pago', 'Pago em', 'data')}</div><p class="calc-txt" id="rAtraso">${resAtraso()}</p></section>`}</div></div>`; };
 
   /* ---------- telas ---------- */
   /* nome acessível nos campos que só têm texto de exemplo, e estado dos filtros */
@@ -398,7 +555,7 @@
     $$('#main :is(input,textarea)[placeholder]:not([aria-label])').forEach(i => { if (!i.labels.length) i.setAttribute('aria-label', i.placeholder) });
     $$('#main :is(.chip,.doc-tipo,.cal-dia)').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
   };
-  function render() { render0(); groupLists(); acessivel(); if (openNew) { const d = $('#main details.novo'); if (d) { d.open = true; const f = d.querySelector('input,textarea'); f && f.focus(); } openNew = false; } }
+  function render() { if (openNew && view === 'clientes' && papel === 'socio') { if (!sujo()) abreFv(novoCliente()); openNew = false } if (openNew && view === 'tickets') { if (!sujo()) abreFv(novoTicket()); openNew = false } render0(); groupLists(); acessivel(); if (openNew) { const d = $('#main details.novo'); if (d) { d.open = true; const f = d.querySelector('input,textarea'); f && f.focus(); } openNew = false; } }
   function groupLists() {
     let run = []; const flush = () => { if (!run.length) return; const w = document.createElement('div'); w.className = 'list'; run[0].before(w); run.forEach(x => w.append(x)); run = []; };
     [...$('#main').children].forEach(c => c.matches('article.lead') ? run.push(c) : flush()); flush();
@@ -450,8 +607,8 @@
         (base.filter(x => mf === 'todos' || x.categoria === mf).map(msgItem).join('') || empty('Nenhuma mensagem aqui ainda.'));
     } else if (view === 'clientes') {
       const l = vis(mineOf(data.clientes));
-      m.innerHTML = head('Clientes', 'Cadastro e responsáveis pelos relacionamentos.', 1) +
-        form('clientes', '<input class="input" name="nome" placeholder="Nome do cliente" required><input class="input" name="tel" type="tel" placeholder="Telefone"><input class="input" name="descricao" placeholder="O que estamos desenvolvendo">') +
+      m.innerHTML = head('Clientes', 'Cadastro e responsáveis pelos relacionamentos.', 1) + (papel !== 'vendas' ? avisoCli() + (fv && fv.k === 'cliente' ? formCliente() : `<div class="tk-topo"><button class="btn btn-primary" type="button" data-g="cli-novo">${ic('plus')} Novo cliente</button></div>`) :
+        form('clientes', '<input class="input" name="nome" placeholder="Nome do cliente" required><input class="input" name="tel" type="tel" placeholder="Telefone"><input class="input" name="descricao" placeholder="O que estamos desenvolvendo">')) +
         (l.length ? l.map(cliItem).join('') : empty('Nenhum cliente cadastrado.'));
     } else if (view === 'projetos') {
       const ord = Object.keys(PST), l = [...vis(mineOf(data.projetos))].sort((a, b) => ord.indexOf(a.status) - ord.indexOf(b.status));
@@ -482,6 +639,9 @@
         form('agenda', `<input class="input" name="titulo" placeholder="Compromisso" required><input class="input" name="data" type="date" value="${t}" required aria-label="Data"><input class="input" name="hora" type="time" aria-label="Horário">`) + (papel === 'vendas' ? '' : abrirHorarios()) +
         '<h2 class="sec-title">Próximos</h2>' + (fut.length ? fut.map(ag).join('') : empty('Nada marcado.')) +
         (pas.length ? '<h2 class="sec-title">Anteriores</h2>' + pas.map(ag).join('') : '');
+    } else if (view === 'mensalidades') { m.innerHTML = telaMens();
+    } else if (view === 'tickets') { m.innerHTML = telaTickets();
+    } else if (view === 'calculadora') { m.innerHTML = telaCalc();
     } else if (view === 'documentos') { m.innerHTML = telaDocs();
     } else if (view === 'config') { m.innerHTML = telaConfig();
     } else if (view === 'feedbacks') {
@@ -503,11 +663,12 @@
     } else {
       const em7 = diaMais(7), atenc = mineOf(data.projetos).filter(p => p.status !== 'concluido' && p.prazo && p.prazo <= em7).sort((a, b) => a.prazo.localeCompare(b.prazo)),
         fbs = mineOf(data.feedbacks), med = fbs.length ? fbs.reduce((s, f) => s + (Number(f.nota) || 0), 0) / fbs.length : 0,
-        mrr = mineOf(data.projetos).filter(p => p.status === 'andamento').reduce((s, p) => s + (Number(p.mensalidade) || 0), 0), sm = hoje().slice(0, 7), fm = mineOf(data.financeiro).filter(f => (f.data || '').startsWith(sm)), fut = agFut();
-      m.innerHTML = head(`${saud()}, ${esc(nome)}`, novos ? `Você tem ${novos} lead${novos > 1 ? 's novos esperando' : ' novo esperando'} resposta.` : 'Tudo em dia por aqui.', 1) +
-        `<div class="quick">${[['clientes', 'Cliente'], ['projetos', 'Projeto'], ['financeiro', 'Lançamento'], ['agenda', 'Compromisso'], ['feedbacks', 'Feedback']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">${ic('plus')} ${t}</button>`).join('')}</div>` +
-        `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('agenda', '', 'Compromissos', fut.length, 'agendado')}${tile('projetos', '', 'Projetos ativos', mineOf(data.projetos).filter(p => p.status === 'andamento').length, 'contatado')}${tile('financeiro', '', 'Saldo do mês', brl(soma(fm, 'entrada') - soma(fm, 'saida')), 'sm')}${tile('projetos', '', 'Mensalidades ativas', brl(mrr), 'sm')}${tile('comissoes', '', 'Comissão a pagar', brl(calcCom(hoje().slice(0, 7)).aPagar), 'sm')}${tile('documentos', '', 'Cobranças em aberto', brl(emAberto()), 'sm')}${tile('feedbacks', '', 'Nota média', fbs.length ? med.toFixed(1).replace('.', ',') : '—', 'agendado')}</div>` +
-        (novos ? '<h2 class="sec-title">Leads para responder</h2>' + by('novo').slice(0, 3).map(lead).join('') : '') + '<h2 class="sec-title">Próximos compromissos</h2>' + (fut.length ? fut.slice(0, 3).map(ag).join('') : empty('Nada marcado.')) +
+        mrr = totalMensal(), cob = aCobrar(), tks = mineOf(data.tickets).filter(t => t.status !== 'entregue'), sm = hoje().slice(0, 7), fm = mineOf(data.financeiro).filter(f => (f.data || '').startsWith(sm)), fut = agFut();
+      m.innerHTML = head(`${saud()}, ${esc(nome)}`, novos ? `Você tem ${novos} lead${novos > 1 ? 's novos esperando' : ' novo esperando'} resposta.` : cob.length || atenc.length || tks.some(t => t.prazo && t.prazo < hoje()) ? 'Há prazos ou cobranças para olhar hoje.' : 'Tudo em dia por aqui.', 1) +
+        `<div class="quick">${[['clientes', 'Cliente'], ['tickets', 'Ticket'], ['projetos', 'Projeto'], ['financeiro', 'Lançamento'], ['agenda', 'Compromisso'], ['feedbacks', 'Feedback']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">${ic('plus')} ${t}</button>`).join('')}</div>` +
+        (avisoMens ? `<div class="portfolio-import"><span>${esc(avisoMens)}</span><button class="btn btn-ghost btn-sm" data-go="mensalidades">Ver mensalidades</button></div>` : '') +
+        `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('tickets', '', 'Tickets em andamento', tks.length, 'contatado')}${tile('agenda', '', 'Compromissos', fut.length, 'agendado')}${tile('projetos', '', 'Projetos ativos', mineOf(data.projetos).filter(p => p.status === 'andamento').length, 'contatado')}${tile('financeiro', '', 'Saldo do mês', brl(soma(fm, 'entrada') - soma(fm, 'saida')), 'sm')}${tile('mensalidades', '', 'Mensalidades ativas', brl(mrr), 'sm')}${tile('comissoes', '', 'Comissão a pagar', brl(calcCom(hoje().slice(0, 7)).aPagar), 'sm')}${tile('documentos', '', 'Cobranças em aberto', brl(emAberto()), 'sm')}${tile('feedbacks', '', 'Nota média', fbs.length ? med.toFixed(1).replace('.', ',') : '—', 'agendado')}</div>` +
+        (novos ? '<h2 class="sec-title">Leads para responder</h2>' + by('novo').slice(0, 3).map(lead).join('') : '') + (cob.length ? `<h2 class="sec-title">Cobranças vencidas ou a vencer em 5 dias (${cob.length})</h2>` + cob.slice(0, 6).map(docItem).join('') : '') + '<h2 class="sec-title">Próximos compromissos</h2>' + (fut.length ? fut.slice(0, 3).map(ag).join('') : empty('Nada marcado.')) +
         (atenc.length ? '<h2 class="sec-title">Prazos nos próximos 7 dias</h2>' + atenc.map(proj).join('') : '') +
         (fbs.length ? '<h2 class="sec-title">Últimos feedbacks</h2>' + fbs.slice(0, 2).map(fbItem).join('') : '');
     }
@@ -575,7 +736,7 @@
     if (!card || !act) return;
     const c = card.dataset.col, id = card.dataset.id, x = data[c].find(i => i.id === id); if (!x) return;
     if (act.dataset.act === 'del') {
-      if (confirm(`Excluir "${x.nome || x.titulo || x.descricao || x.cliente}"?`)) Promise.resolve(D.remove(c, id)).catch(() => alert('Não foi possível excluir.'));
+      if (confirm(`Excluir "${x.nome || x.titulo || x.descricao || x.cliente}"?`)) Promise.resolve(c === 'clientes' ? apagaCliente(id) : D.remove(c, id)).catch(() => alert('Não foi possível excluir.'));
       return;
     }
     const copiar = t => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { act.textContent = 'Copiado ✓'; setTimeout(() => render(), 1200) }).catch(() => prompt('Copie o texto abaixo:', t));
@@ -694,6 +855,7 @@
     const pxf = e.target.closest('[data-pix]');
     if (pxf) {
       e.preventDefault(); const o = Object.fromEntries(new FormData(pxf)); for (const k in o) o[k] = String(o[k]).trim();
+      if (!DOC.chaveOk(o.tipo, o.chave)) return alert(`Essa chave não parece ser do tipo ${PIXT[o.tipo]}. Confira o número e o tipo: se estiver errado, o QR Code da cobrança não funciona.`);
       Promise.resolve(D.set('pix', pxf.dataset.pix, o)).then(() => alert('Chave Pix salva.')).catch(falha); return;
     }
     const fm = e.target.closest('[data-form]'); if (!fm) return;
@@ -706,7 +868,7 @@
     if (col === 'leads') { o.status = 'novo'; o.manual = true; o.data = hoje(); o.hora = new Date().toTimeString().slice(0, 5); }
     if (col === 'projetos') {
       o.valor = Number(o.valor) || 0; o.mensalidade = Number(o.mensalidade) || 0; o.status = 'andamento'; o.midias = []; o.publicado = false;
-      const cliente = data.clientes.find(c=>c.id===o.clienteId); o.clienteNome = cliente ? cliente.nome : ''; delete o.clienteId;
+      const cliente = data.clientes.find(c=>c.id===o.clienteId); o.clienteNome = cliente ? cliente.nome : '';
     }
     if (col === 'portfolio') {
       const link = validUrl(o.link, true); if (o.link && !link) { alert('Use um link público começando com https://'); return; }
@@ -727,20 +889,29 @@
       const { clienteId, cliNome, cliDoc, cliRep, cliTel, cliEmail, cliEnd } = dv && !dv.id ? dv : {};
       return abreForm(novoDoc(tp.dataset.docTipo, cliNome ? { clienteId, cliNome, cliDoc, cliRep, cliTel, cliEmail, cliEnd } : {}));
     }
+    const sx = e.target.closest('[data-exemplos] summary'); if (sx) { exAberto = !sx.parentElement.open; return }
+    const xb = e.target.closest('[data-exemplo]');
+    if (xb) {
+      const d = DOC.exemplo(xb.dataset.exemplo), aba = window.open('', '_blank'); /* abre já no clique, para o navegador não bloquear */
+      if (aba) { aba.document.title = 'Exemplo'; aba.document.body.textContent = 'Gerando o exemplo…' }
+      xb.disabled = true;
+      try { if (aba) { const u = URL.createObjectURL(await DOC.arquivo(d)); aba.location.replace(u); setTimeout(() => URL.revokeObjectURL(u), 6e5) } else await DOC.baixar(d) }
+      catch (err) { if (aba) aba.close(); semPdf(err) }
+      xb.disabled = false; return;
+    }
     const fl = e.target.closest('[data-df]'); if (fl) { df = fl.dataset.df; return render() }
-    const ca = e.target.closest('[data-act="cli-edit"],[data-act="cli-doc"]');
+    const ca = e.target.closest('[data-act="cli-doc"]');
     if (ca) {
       const card = ca.closest('.lead'), c = data.clientes.find(x => x.id === card.dataset.id); if (!c) return;
-      if (ca.dataset.act === 'cli-edit') return card.querySelector('[data-cli-edit]').classList.toggle('hidden');
-      return abreForm(novoDoc('contrato', doCliente(c)));
+      return abreForm(novoDoc('contrato', { ...doCliente(c), mensalidade: vMens(c) || '', diaVenc: c.diaVenc || '10' }));
     }
     const b = e.target.closest('[data-doc]'); if (!b) return;
     if (b.dataset.doc === 'fechar') { dv = null; return render() }
     const d = data.documentos.find(x => x.id === b.closest('.lead').dataset.id); if (!d) return;
-    if (b.dataset.doc === 'editar') return abreForm({ ...d });
+    if (b.dataset.doc === 'editar') return abreForm(d.tipo === 'contrato' && d.modelo !== 2 ? { ...novoDoc('contrato'), ...d, modelo: 2 } : { ...d });
     if (b.dataset.doc === 'baixar') { b.disabled = true; await DOC.baixar(d).catch(semPdf); b.disabled = false; return }
     if (b.dataset.doc === 'enviar') {
-      const nomeDoc = DOC.TIPOS[d.tipo].nome.toLowerCase(), msg = `Olá, ${d.cliNome}! Aqui é da Orvyn. Segue o documento: ${nomeDoc} ${d.numero}` + (d.tipo === 'cobranca' ? `, no valor de ${brl(d.valor)}, com vencimento em ${fmtD(d.vencimento)}.` : '.') + (d.tipo === 'cobranca' && d.ctx && d.ctx.pix && d.ctx.pix.chave ? `\n\nPix copia e cola:\n${DOC.pixCopiaECola({ ...d.ctx.pix, valor: d.valor })}\n\n` : ' ') + 'Qualquer dúvida, é só responder aqui.';
+      const nomeDoc = DOC.TIPOS[d.tipo].nome.toLowerCase(), msg = `Olá, ${d.cliNome}! Aqui é da Orvyn. Segue o documento: ${nomeDoc} ${d.numero}` + (d.tipo === 'cobranca' ? `, no valor de ${brl(DOC.totalDe(d))}${DOC.taxaDe(d) ? ' (já com a taxa da maquininha)' : ''}, com vencimento em ${fmtD(d.vencimento)}.` : '.') + (d.tipo === 'cobranca' && DOC.forma(d) === 'Pix' && d.ctx && d.ctx.pix && d.ctx.pix.chave ? `\n\nPix copia e cola:\n${DOC.pixCopiaECola({ ...d.ctx.pix, valor: d.valor })}\n\n` : ' ') + 'Qualquer dúvida, é só responder aqui.';
       const marca = () => { if (d.status === 'emitido') upd('documentos', d.id, { status: 'enviado' }) };
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare) { /* celular: manda o PDF direto pelo app escolhido */
         try { const f = await DOC.arquivo(d); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: msg }); return marca() } }
@@ -752,9 +923,10 @@
       window.open(wa(phone(d.cliTel), msg), '_blank'); await DOC.baixar(d).then(marca).catch(semPdf); return;
     }
     if (b.dataset.doc === 'pagar') {
-      if (!confirm(`Confirmar o recebimento de ${brl(d.valor)}? Vou lançar a entrada no financeiro e criar o recibo.`)) return;
+      const tx = DOC.taxaDe(d), total = DOC.totalDe(d);
+      if (!confirm(`Confirmar o recebimento de ${brl(total)} (${DOC.forma(d)})? Vou lançar a entrada no financeiro e criar o recibo.`)) return;
       b.disabled = true;
-      const { id, criado, vencimento, pixDe, status, extra, ...base } = d, rec = { ...base, tipo: 'recibo', extra: '', pagamento: 'Pix', pagoEm: hoje(), data: hoje(), numero: proxNumero('recibo'), titulo: '', status: 'emitido', cobranca: d.numero };
+      const { id, criado, pixDe, status, extra, taxa, linkPag, ...base } = d, rec = { ...base, tipo: 'recibo', valor: total, extra: tx ? `Inclui ${brl(tx)} de taxa da maquininha.` : '', pagamento: DOC.forma(d), pagoEm: hoje(), hora: new Date().toTimeString().slice(0, 5), data: hoje(), numero: proxNumero('recibo'), titulo: '', status: 'emitido', cobranca: d.numero };
       rec.titulo = `${rec.numero} ${rec.cliNome}`; rec.ctx = contexto(rec);
       try {
         await D.lote([['update', 'documentos', id, { status: 'paga', pagoEm: hoje() }], ['add', 'documentos', rec], ['add', 'financeiro', { tipo: 'entrada', descricao: `${d.numero} ${d.cliNome}`, valor: Number(d.valor) || 0, data: hoje(), resp: d.assina }]]);
@@ -777,17 +949,15 @@
       const p = data.projetos.find(x => x.id === v); if (!p) return;
       dv.servico = p.nome + (p.descricao ? ': ' + p.descricao : '');
       if ('valor' in dv && p.valor) dv.valor = p.valor; if ('mensalidade' in dv && p.mensalidade) dv.mensalidade = p.mensalidade;
-      const c = !dv.cliNome && data.clientes.find(x => nrm(x.nome) === nrm(p.clienteNome)); if (c) Object.assign(dv, doCliente(c));
+      const c = !dv.cliNome && doPorNome(p.clienteId, p.clienteNome); if (c) Object.assign(dv, doCliente(c));
       return render();
     }
-    if (n === 'assina' || n === 'pixDe') return render();
+    if (n === 'assina' || n === 'pixDe' || (n === 'pagamento' && dv.tipo === 'cobranca')) return render();
     avisoFalta();
   });
   $('#main').addEventListener('submit', async e => {
     const pega = f => { const o = Object.fromEntries(new FormData(f)); for (const k in o) o[k] = String(o[k]).trim(); return o };
     const solta = () => document.activeElement && document.activeElement.blur();
-    const ce = e.target.closest('[data-cli-edit]');
-    if (ce) { e.preventDefault(); solta(); return upd('clientes', ce.closest('.lead').dataset.id, pega(ce)) }
     const cf = e.target.closest('[data-cfg]');
     if (cf) {
       e.preventDefault(); solta(); const b = cf.querySelector('[type=submit]'), o = pega(cf);
@@ -799,7 +969,7 @@
     const { id, criado, ...base } = dv, d = { ...base, ...pega(f) };
     ['valor', 'mensalidade', 'pago', 'devolver', 'receber'].forEach(k => { if (k in d) d[k] = Number(d[k]) || 0 });
     if ((d.tipo === 'cobranca' || d.tipo === 'recibo') && !d.valor) return alert('Digite o valor.');
-    d.numero = d.numero || proxNumero(d.tipo); d.titulo = `${d.numero} ${d.cliNome}`; d.status = d.status || (d.tipo === 'cobranca' ? 'aberta' : 'emitido'); d.ctx = contexto(d);
+    d.numero = d.numero || proxNumero(d.tipo); d.titulo = `${d.numero} ${d.cliNome}`; d.hora = new Date().toTimeString().slice(0, 5); d.status = d.status || (d.tipo === 'cobranca' ? 'aberta' : 'emitido'); d.ctx = contexto(d);
     f.querySelector('[type=submit]').disabled = true;
     let salvo = true;
     try { await (id ? D.update('documentos', id, d) : D.add('documentos', d)) } catch (err) { console.error(err); salvo = false }
@@ -808,10 +978,86 @@
       /* completa só o que estava em branco no cadastro do cliente */
       const c = data.clientes.find(x => x.id === d.clienteId), novo = {};
       if (c) [['documento', 'cliDoc'], ['representante', 'cliRep'], ['tel', 'cliTel'], ['email', 'cliEmail'], ['endereco', 'cliEnd']].forEach(([a, b]) => { if (!c[a] && d[b]) novo[a] = d[b] });
-      if (Object.keys(novo).length) upd('clientes', c.id, novo);
+      if (Object.keys(novo).length) salvaCliente(c.id, novo).catch(semRegra);
     } else render();
     await DOC.baixar(d).catch(semPdf);
     if (!salvo) alert('O PDF foi gerado, mas o documento não ficou salvo no painel. Verifique a conexão e as regras do Firestore.');
+  });
+
+  /* ---------- ações de clientes, mensalidades, tickets e calculadora ---------- */
+  const semRegra = e => { console.error(e); alert('Não foi possível salvar. Verifique a conexão e se as novas regras do Firestore foram publicadas.') };
+  const abreTela = (v, x) => { if (sujo() && !confirm('Há um cadastro aberto com mudanças não salvas. Descartar?')) return; abreFv(x); go(v); const f = $('[data-fv]'); if (f) f.scrollIntoView({ block: 'start', behavior: 'smooth' }) };
+  const editaCliente = c => abreTela('clientes', novoCliente({ clienteDesde: '', ...Object.fromEntries(Object.entries(c).filter(([k, v]) => k !== 'criado' && v !== undefined)), k: 'cliente' }));
+  const entregaDe = (c, servico, extra = {}) => abreForm(novoDoc('entrega', { ...(c ? doCliente(c) : {}), servico, ...extra }));
+  const geraUma = async (cs, b) => { b.disabled = true; let n = 0; try { for (const c of cs) if (await criaMens(c, mesMens, false)) n++; avisoMens = `${n} cobrança(s) criada(s). Agora é só enviar aos clientes.` } catch (e) { semRegra(e) } b.disabled = false; render() };
+  $('#main').addEventListener('click', async e => {
+    const tc = e.target.closest('[data-tecla]');
+    if (tc) {
+      const k = tc.dataset.tecla; if (k === 'C') cc.exp = ''; else if (k === '⌫') cc.exp = cc.exp.slice(0, -1); else if (k === '=') { try { cc.exp = fmtN(conta(cc.exp)) } catch (_) {} } else cc.exp += k;
+      $('#cExp').value = cc.exp; $('#rConta').textContent = resConta(); return;
+    }
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    const a = b.dataset.g, card = b.closest('.lead'), col = card && card.dataset.col, x = col && data[col].find(i => i.id === card.dataset.id);
+    if (a === 'fecha') { fv = null; return render() }
+    if (a === 'cli-novo') return abreTela('clientes', novoCliente());
+    if (a === 'tk-novo') return abreTela('tickets', novoTicket({ clienteId: tkCli }));
+    if (a === 'protege') { b.disabled = true; try { for (const c of expostos()) await salvaCliente(c.id, {}) } catch (err) { semRegra(err) } return render() }
+    if (a === 'ed') return card.querySelector('[data-ed]').classList.toggle('hidden');
+    if (a === 'cli') { const c = x || data.clientes.find(i => i.id === card.dataset.cli); return c && editaCliente(c) }
+    if (a === 'gera') return geraUma(data.clientes.filter(c => c.id === card.dataset.cli), b);
+    if (a === 'gera-todas') { const l = pendMens().filter(c => !semPix(c)); if (confirm(`Gerar ${l.length} cobrança(s) de ${nomeMes(mesMens)}, no total de ${brl(l.reduce((s, c) => s + vMens(c), 0))}? Nada é enviado ao cliente agora.`)) await geraUma(l, b); return }
+    if (a === 'passa') { const p = data.projetos.find(i => i.id === card.dataset.prj), c = p && doPorNome(p.clienteId, p.clienteNome); return c && editaCliente({ ...c, plano: c.plano || p.nome, valorPlano: p.mensalidade }) }
+    if (!x) return;
+    if (a === 'cli-tk') return abreTela('tickets', novoTicket({ clienteId: x.id }));
+    if (a === 'prj-tk') return abreTela('tickets', novoTicket({ projetoId: x.id, clienteId: (doPorNome(x.clienteId, x.clienteNome) || {}).id || '' }));
+    if (a === 'tk-ed') return abreTela('tickets', { ...novoTicket(), ...x, k: 'ticket' });
+    if (a === 'entrega') {
+      if (col === 'projetos') return entregaDe(doPorNome(x.clienteId, x.clienteNome), x.nome + (x.descricao ? ': ' + x.descricao : ''));
+      return entregaDe(data.clientes.find(c => c.id === x.clienteId), x.titulo, { entregas: x.descricao || '' });
+    }
+    if (a === 'lembrar') { if (digits(x.cliTel).length < 10) return alert('Esta cobrança está sem o WhatsApp do cliente. Edite a cobrança e preencha.'); window.open(wa(phone(x.cliTel), msgLembrete(x)), '_blank') }
+  });
+  const guardaFv = e => {
+    const n = e.target.name || '';
+    if (fv && e.target.closest('[data-fv]') && n) fv[n] = e.target.value;
+    if (n.startsWith('c_')) { cc[n.slice(2)] = e.target.value; $('#rConta').textContent = resConta(); $('#rCartao').innerHTML = resCartao(); if ($('#rAtraso')) $('#rAtraso').innerHTML = resAtraso() }
+  };
+  $('#main').addEventListener('input', guardaFv);
+  $('#main').addEventListener('change', e => {
+    guardaFv(e);
+    if (e.target.id === 'mesMens') { mesMens = e.target.value || mesMens; avisoMens = ''; return render() }
+    if (e.target.id === 'tkCli') { tkCli = e.target.value; return render() }
+    if (e.target.name === 'tipo' && e.target.closest('[data-fv]')) return render();
+    if (e.target.name === 'projetoId' && e.target.closest('[data-fv]') && fv && !fv.clienteId) { const p = data.projetos.find(x => x.id === fv.projetoId), c = p && doPorNome(p.clienteId, p.clienteNome); if (c) { fv.clienteId = c.id; render() } }
+  });
+  $('#main').addEventListener('keydown', e => { if (e.target.id === 'cExp' && e.key === 'Enter') { try { cc.exp = fmtN(conta(cc.exp)); e.target.value = cc.exp } catch (_) {} } });
+  $('#main').addEventListener('submit', async e => {
+    const pega = f => { const o = Object.fromEntries(new FormData(f)); for (const k in o) o[k] = String(o[k]).trim(); return o }, solta = () => document.activeElement && document.activeElement.blur();
+    const nt = e.target.closest('[data-nota]');
+    if (nt) { e.preventDefault(); const t = data.tickets.find(x => x.id === nt.closest('.lead').dataset.id), v = pega(nt).texto; solta(); if (t && v) D.update('tickets', t.id, { notas: [...(t.notas || []), { texto: v, por: eu, data: hoje() }] }).catch(semRegra); return }
+    const ed = e.target.closest('[data-ed]');
+    if (ed) {
+      e.preventDefault(); const o = pega(ed); o.valor = Number(o.valor) || 0;
+      if (ed.dataset.ed === 'projetos') { o.mensalidade = Number(o.mensalidade) || 0; o.clienteNome = (data.clientes.find(c => c.id === o.clienteId) || {}).nome || '' }
+      solta(); return upd(ed.dataset.ed, ed.closest('.lead').dataset.id, o);
+    }
+    const f = e.target.closest('[data-fv]'); if (!f || !fv) return;
+    e.preventDefault(); solta(); const { k, id, criado, ...base } = fv, o = { ...base, ...pega(f) }, bt = f.querySelector('[type=submit]'); bt.disabled = true;
+    try {
+      if (k === 'ticket') {
+        o.clienteNome = (data.clientes.find(c => c.id === o.clienteId) || {}).nome || '';
+        if (id) { const { notas, numero, ...r } = o; await D.update('tickets', id, r) } else await D.add('tickets', { ...o, notas: [], numero: Math.max(0, ...data.tickets.map(t => Number(t.numero) || 0)) + 1 });
+        fv = null; return render();
+      }
+      if (o.pasta && !validUrl(o.pasta)) { bt.disabled = false; return alert('O link da pasta precisa começar com https://') }
+      o.valorPlano = Number(o.valorPlano) || 0;
+      if (o.auto === 'sim' && !o.valorPlano) { bt.disabled = false; return alert('Para criar a cobrança todo mês, preencha o valor da mensalidade.') }
+      /* ao ligar o automático: começa neste mês se o vencimento ainda não passou; senão, no próximo */
+      const antes = id && data.clientes.find(c => c.id === id), m = hoje().slice(0, 7); delete o.ultMens;
+      const ligou = o.auto === 'sim' && (!antes || antes.auto !== 'sim');
+      if (ligou) o.ultMens = vencDe(o, m) < hoje() ? m : somaMes(m, -1);
+      await salvaCliente(id, o); fv = null; render(); if (ligou) await autoMens();
+    } catch (err) { bt.disabled = false; semRegra(err) }
   });
 
   /* ---------- entrada ---------- */
@@ -825,12 +1071,12 @@
       $('.site-btn').classList.toggle('hidden', false);
       $('#lockScreen').classList.add('hidden'); $('#app').classList.remove('hidden');
       $('#userMail').textContent = nome; $('#lockForm').reset();
-      (papel === 'vendas' ? COLS_VENDAS : COLS_TODAS).forEach(c => unsubs.push(D.listen(c, list => { data[c] = list; delete semAcesso[c]; if (!typing() && !(view === 'config' && c !== 'config')) render() },
-        () => { if (c === 'documentos' || c === 'config') { semAcesso[c] = true; if (!typing()) render(); return } $('#main').innerHTML = '<p class="empty">Não foi possível carregar os dados. Confira a conexão e as regras do Firestore.</p>' }, c === 'pix' && papel === 'vendas' ? 'vendas' : undefined)));
+      (papel === 'vendas' ? COLS_VENDAS : COLS_TODAS).forEach(c => unsubs.push(D.listen(c, list => { delete semAcesso[c]; recebe(c, list); if (!typing() && !(view === 'config' && c !== 'config')) render() },
+        () => { if (['documentos', 'config', 'clientesDados', 'tickets'].includes(c)) { semAcesso[c] = true; if (!typing()) render(); return } $('#main').innerHTML = '<p class="empty">Não foi possível carregar os dados. Confira a conexão e as regras do Firestore.</p>' }, c === 'pix' && papel === 'vendas' ? 'vendas' : undefined)));
       go(prefs.inicio === 'inicio' ? 'inicio' : $(`.nav-btn[data-view="${prefs.view}"]`) ? prefs.view : 'inicio');
     } else {
-      unsubs.forEach(f => f()); unsubs = []; data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [], documentos: [], config: [] };
-      dv = null; $('#main').innerHTML = ''; $('#app').classList.add('hidden'); $('#lockScreen').classList.remove('hidden'); mostraLogin();
+      unsubs.forEach(f => f()); unsubs = []; data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [], documentos: [], config: [], clientesDados: [], tickets: [] };
+      dv = null; fv = null; brutoCli = []; chegou.clear(); autoFeito = false; avisoMens = ''; $('#main').innerHTML = ''; $('#app').classList.add('hidden'); $('#lockScreen').classList.remove('hidden'); mostraLogin();
     }
   });
 })();
