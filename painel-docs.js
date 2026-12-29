@@ -63,7 +63,7 @@
   /* ---------- tipos e campos do formulário: [nome, rótulo, tipo, padrão, opções] ---------- */
   const SIM = { sim: 'Sim', nao: 'Não' };
   const TIPOS = {
-    contrato: { nome: 'Contrato de serviço', sigla: 'CTR', ico: '📝', desc: 'Entre vocês dois e o cliente', campos: [
+    contrato: { nome: 'Contrato de serviço', sigla: 'CTR', ico: 'file-pen', desc: 'Entre vocês dois e o cliente', campos: [
       ['servico', 'O que será feito *', 'area', '', 'Ex.: criação de site institucional com painel administrativo'],
       ['entregas', 'O que será entregue (um item por linha)', 'area', ''],
       ['valor', 'Valor do projeto (R$) *', 'valor', ''], ['entrada', 'Entrada (%)', 'numero', '@entrada'],
@@ -71,24 +71,24 @@
       ['pagamento', 'Forma de pagamento', 'texto', 'Pix'], ['prazoDias', 'Prazo (dias úteis)', 'numero', '15'],
       ['revisoes', 'Rodadas de ajustes', 'numero', '@revisoes'], ['portfolio', 'Cliente autoriza mostrar no portfólio', 'opcao', 'sim', SIM],
       ['extra', 'Cláusulas adicionais (uma por linha)', 'area', '']] },
-    imagem: { nome: 'Termo de uso de imagem', sigla: 'IMG', ico: '📷', desc: 'Autoriza foto, vídeo, voz e depoimento', campos: [
+    imagem: { nome: 'Termo de uso de imagem', sigla: 'IMG', ico: 'camera', desc: 'Autoriza foto, vídeo, voz e depoimento', campos: [
       ['servico', 'Material autorizado *', 'area', 'Fotos, vídeos, voz, nome, marca e depoimento relacionados ao projeto'],
       ['finalidade', 'Onde poderá ser usado', 'area', 'Site, portfólio e redes sociais da Orvyn'],
       ['vigencia', 'Validade', 'texto', '5 anos'], ['responsavel', 'Responsável legal, com CPF (só se a pessoa for menor de idade)', 'texto', '']] },
-    entrega: { nome: 'Termo de entrega', sigla: 'ENT', ico: '📦', desc: 'Cliente confirma que recebeu', campos: [
+    entrega: { nome: 'Termo de entrega', sigla: 'ENT', ico: 'package', desc: 'Cliente confirma que recebeu', campos: [
       ['servico', 'Projeto entregue *', 'area', ''], ['entregas', 'Itens entregues (um por linha)', 'area', ''],
       ['link', 'Endereço do site ou da pasta', 'texto', ''], ['garantia', 'Garantia de correção (dias)', 'numero', '@garantia'], ['extra', 'Observações ou pendências (uma por linha)', 'area', '']] },
-    cancelamento: { nome: 'Termo de cancelamento', sigla: 'CAN', ico: '🚫', desc: 'Encerra o contrato e acerta valores', campos: [
+    cancelamento: { nome: 'Termo de cancelamento', sigla: 'CAN', ico: 'ban', desc: 'Encerra o contrato e acerta valores', campos: [
       ['servico', 'Projeto ou contrato cancelado *', 'area', ''], ['motivo', 'Motivo', 'texto', ''], ['pedidoPor', 'Quem pediu', 'opcao', 'cliente', { cliente: 'Cliente', orvyn: 'Orvyn', acordo: 'Os dois, em acordo' }],
       ['pago', 'Já pago pelo cliente (R$)', 'valor', ''], ['devolver', 'A Orvyn devolve (R$)', 'valor', ''], ['receber', 'O cliente ainda paga (R$)', 'valor', ''],
       ['prazoDias', 'Prazo do acerto (dias)', 'numero', '10'], ['entregas', 'O que fica com o cliente (um item por linha)', 'area', '']] },
-    privacidade: { nome: 'Termo de privacidade', sigla: 'LGPD', ico: '🔒', desc: 'Como tratamos os dados do cliente', campos: [
+    privacidade: { nome: 'Termo de privacidade', sigla: 'LGPD', ico: 'lock', desc: 'Como tratamos os dados do cliente', campos: [
       ['servico', 'Projeto *', 'area', ''], ['dados', 'Dados que a Orvyn vai acessar', 'area', 'Nome, telefone, e-mail e mensagens enviadas pelos usuários do site ou sistema'],
       ['prazoDias', 'Prazo para apagar após o fim do serviço (dias)', 'numero', '30']] },
-    cobranca: { nome: 'Cobrança', sigla: 'COB', ico: '💸', desc: 'Com Pix copia e cola e QR Code', campos: [
+    cobranca: { nome: 'Cobrança', sigla: 'COB', ico: 'banknote', desc: 'Com Pix copia e cola e QR Code', campos: [
       ['servico', 'Referente a *', 'area', ''], ['valor', 'Valor (R$) *', 'valor', ''], ['vencimento', 'Vencimento *', 'data', ''],
       ['pixDe', 'Pix de quem vai receber', 'opcao', '@eu', { dalton: 'Dalton', guilherme: 'Guilherme' }], ['extra', 'Observações (uma por linha)', 'area', '']] },
-    recibo: { nome: 'Recibo', sigla: 'REC', ico: '🧾', desc: 'Comprova que o cliente pagou', campos: [
+    recibo: { nome: 'Recibo', sigla: 'REC', ico: 'receipt', desc: 'Comprova que o cliente pagou', campos: [
       ['servico', 'Referente a *', 'area', ''], ['valor', 'Valor recebido (R$) *', 'valor', ''], ['pagoEm', 'Data do pagamento *', 'data', '@hoje'],
       ['pagamento', 'Forma de pagamento', 'texto', 'Pix'], ['extra', 'Observações (uma por linha)', 'area', '']] }
   };

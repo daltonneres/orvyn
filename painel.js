@@ -2,6 +2,7 @@
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const digits = s => String(s || '').replace(/\D/g, '');
   const fmtD = s => { try { return new Date(s + 'T12:00:00').toLocaleDateString('pt-BR') } catch (e) { return s || '' } };
   const phone = t => { const p = digits(t); return p.length <= 11 ? '55' + p : p };
@@ -92,7 +93,7 @@
   const themeBtn = $('#themeToggle');
   const setTheme = t => {
     if (t === 'escuro') document.documentElement.dataset.theme = 'escuro'; else delete document.documentElement.dataset.theme;
-    themeBtn.textContent = t === 'escuro' ? '☀️' : '🌙';
+    themeBtn.innerHTML = ic(t === 'escuro' ? 'sun' : 'moon');
     try { localStorage.setItem('orvyn_tema', t) } catch (e) {}
   };
   let saved = null; try { saved = localStorage.getItem('orvyn_tema') } catch (e) {}
@@ -131,13 +132,14 @@
   let data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [], documentos: [], config: [] };
   setInterval(() => { const clock = $('#panelClock'); if (clock) clock.textContent = new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' }); }, 60000);
   const menu = $('#sidebarMenu'), toggle = $('#navToggle');
-  toggle.onclick = () => { menu.classList.toggle('open'); toggle.classList.toggle('open') };
+  const abreMenu = on => { menu.classList.toggle('open', on); toggle.classList.toggle('open', on); toggle.setAttribute('aria-expanded', on) };
+  toggle.onclick = () => abreMenu(!menu.classList.contains('open'));
   const go = (v, f) => {
     if (papel === 'vendas' && !VIEWS_VENDAS.includes(v)) v = 'inicio';
     view = v; if (f) filter = f; setPref({ view: v });
-    $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    $$('.nav-btn').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('active', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current') });
     const at = $('.nav-btn.active'); if (at && innerWidth > 820) at.scrollIntoView({ block: 'nearest' });
-    menu.classList.remove('open'); toggle.classList.remove('open');
+    abreMenu(false);
     render();
   };
   $$('.nav-btn').forEach(b => b.onclick = () => go(b.dataset.view));
@@ -148,7 +150,7 @@
   const quem = r => PESSOAS[r] || '';
   const head = (t, d, chips) => `<header class="view-header"><div class="view-heading"><div><h1 class="view-title">${t}</h1><p class="view-desc">${d}</p></div><time id="panelClock" class="panel-clock">${new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' })}</time></div></header>` +
     (chips ? `<div class="chips"><button class="chip${mine ? ' on' : ''}" data-mine="1">Só meus</button><button class="chip${mine ? '' : ' on'}" data-mine="0">Todos</button></div>` : '');
-  const form = (col, campos, rotulo, semResp) => `<details class="novo"><summary>＋ ${rotulo || 'Adicionar novo'}</summary><form class="fgrid" data-form="${col}">${campos}${semResp ? '' : `<select class="input" name="resp" aria-label="Responsável">${opts(PESSOAS, eu)}</select>`}<button class="btn btn-primary" type="submit">Adicionar</button></form></details>`;
+  const form = (col, campos, rotulo, semResp) => `<details class="novo"><summary>${ic('plus')} ${rotulo || 'Adicionar novo'}</summary><form class="fgrid" data-form="${col}">${campos}${semResp ? '' : `<select class="input" name="resp" aria-label="Responsável">${opts(PESSOAS, eu)}</select>`}<button class="btn btn-primary" type="submit">Adicionar</button></form></details>`;
   const item = (col, x, cls, titulo, meta, stamp, ctl) => `
     <article class="lead st-${cls}" data-col="${col}" data-id="${esc(x.id)}">
       <div class="lead-top"><div><h3>${esc(titulo)}</h3><div class="lead-meta">${meta}</div></div>${stamp}</div>
@@ -253,7 +255,7 @@
     } catch (err) { impMsg = 'Não foi possível ler o arquivo. Cole o texto na caixa abaixo.'; }
     if (document.activeElement) document.activeElement.blur(); render();
   };
-  const impPanel = () => `<details class="novo imp"${impTxt || impItens.length ? ' open' : ''}><summary>📥 Importar serviços (texto ou PDF)</summary><div class="imp-body">
+  const impPanel = () => `<details class="novo imp"${impTxt || impItens.length ? ' open' : ''}><summary>${ic('upload')} Importar serviços (texto ou PDF)</summary><div class="imp-body">
     <p class="portfolio-copy">Cole a lista de serviços ou envie um PDF/TXT. Separe cada serviço com uma linha em branco. Você revisa e corrige tudo antes de salvar.</p>
     <input class="input" type="file" id="impFile" accept=".pdf,.txt,application/pdf,text/plain" aria-label="Enviar PDF ou TXT">
     ${impMsg ? `<p class="portfolio-copy imp-msg">${esc(impMsg)}</p>` : ''}
@@ -305,7 +307,7 @@
     return `<h2 class="sec-title">Dia ${fmtD(dia)}</h2><datalist id="dlAg">${[...data.leads, ...data.clientes].map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>` +
       (l.length ? l.map(a => a.tipo === 'livre' ? slotLivre(a) : ag(a)).join('') : empty('Nenhum horário neste dia.'));
   };
-  const abrirHorarios = () => `<details class="novo"><summary>🕒 Abrir horários para reunião</summary><form class="fgrid" data-slots><input class="input" name="data" type="date" value="${dia < hoje() ? hoje() : dia}" min="${hoje()}" required aria-label="Data"><input class="input" name="horas" placeholder="Horários: 09:00, 10:30, 14:00" required><select class="input" name="resp" aria-label="Com quem">${opts({ guilherme: 'Guilherme', dalton: 'Dalton', ambos: 'Os dois' }, eu)}</select><select class="input" name="semanas" aria-label="Repetir"><option value="1">Só nesse dia</option><option value="4">Repetir por 4 semanas</option><option value="8">Repetir por 8 semanas</option></select><button class="btn btn-primary" type="submit">Abrir horários</button></form></details>`;
+  const abrirHorarios = () => `<details class="novo"><summary>${ic('clock')} Abrir horários para reunião</summary><form class="fgrid" data-slots><input class="input" name="data" type="date" value="${dia < hoje() ? hoje() : dia}" min="${hoje()}" required aria-label="Data"><input class="input" name="horas" placeholder="Horários: 09:00, 10:30, 14:00" required><select class="input" name="resp" aria-label="Com quem">${opts({ guilherme: 'Guilherme', dalton: 'Dalton', ambos: 'Os dois' }, eu)}</select><select class="input" name="semanas" aria-label="Repetir"><option value="1">Só nesse dia</option><option value="4">Repetir por 4 semanas</option><option value="8">Repetir por 8 semanas</option></select><button class="btn btn-primary" type="submit">Abrir horários</button></form></details>`;
 
   const fbDe = c => data.feedbacks.filter(f => f.clienteId === c.id || String(f.clienteNome || '').trim().toLowerCase() === String(c.nome || '').trim().toLowerCase());
   const cliItem = c => item('clientes', c, 'novo', c.nome, meta(c.tel, c.descricao, quem(c.resp), fbDe(c).length && fbDe(c).length + ' feedback(s)'), '', c.tel ? `<a class="btn btn-ghost btn-sm" href="${wa(phone(c.tel), `Olá, ${c.nome}! Aqui é da Orvyn. A sua opinião é muito importante para a gente: como foi trabalhar com a Orvyn? Responda por aqui mesmo, em poucas palavras, e se puder dê uma nota de 1 a 5. Obrigado!`)}" target="_blank" rel="noopener">Pedir feedback</a>` : '').replace('<div class="lead-ctl">', papel === 'vendas' ? '<div class="lead-ctl">' : `${cliForm(c)}<div class="lead-ctl"><button class="btn btn-ghost btn-sm" data-act="cli-edit" type="button">Editar dados</button><button class="btn btn-ghost btn-sm" data-act="cli-doc" type="button">Criar documento</button>`);
@@ -373,7 +375,7 @@
   const telaDocs = () => {
     const l = vis(data.documentos).filter(d => df === 'todos' || d.tipo === df);
     return head('Documentos', 'Contratos, termos, cobranças e recibos em PDF, já com os dados da Orvyn e do cliente.') + avisoRegras('documentos') +
-      `<div class="doc-tipos">${Object.entries(DOC.TIPOS).map(([k, t]) => `<button class="doc-tipo${dv && !dv.id && dv.tipo === k ? ' on' : ''}" type="button" data-doc-tipo="${k}"><span aria-hidden="true">${t.ico}</span><b>${t.nome}</b><small>${t.desc}</small></button>`).join('')}</div>` + (dv ? formDoc() : '') +
+      `<div class="doc-tipos">${Object.entries(DOC.TIPOS).map(([k, t]) => `<button class="doc-tipo${dv && !dv.id && dv.tipo === k ? ' on' : ''}" type="button" data-doc-tipo="${k}">${ic(t.ico)}<b>${t.nome}</b><small>${t.desc}</small></button>`).join('')}</div>` + (dv ? formDoc() : '') +
       `<h2 class="sec-title">Emitidos</h2><div class="chips">${['todos', ...Object.keys(DOC.TIPOS)].map(k => { const n = data.documentos.filter(d => k === 'todos' || d.tipo === k).length; return k === 'todos' || n ? `<button class="chip${k === df ? ' on' : ''}" data-df="${k}">${k === 'todos' ? 'Todos' : DOC.TIPOS[k].nome} (${n})</button>` : '' }).join('')}</div>` +
       (l.length ? l.map(docItem).join('') : empty('Nenhum documento aqui ainda. Escolha um modelo acima para criar o primeiro.'));
   };
@@ -391,7 +393,12 @@
         ['entrada', 'Entrada padrão (%)', 'numero', DOC.PADROES.entrada], ['revisoes', 'Rodadas de ajustes', 'numero', DOC.PADROES.revisoes], ['garantia', 'Garantia (dias)', 'numero', DOC.PADROES.garantia], ['multa', 'Multa por atraso (%)', 'numero', DOC.PADROES.multa], ['juros', 'Juros ao mês (%)', 'numero', DOC.PADROES.juros], ['aviso', 'Aviso para cancelar mensalidade (dias)', 'numero', DOC.PADROES.aviso]]));
 
   /* ---------- telas ---------- */
-  function render() { render0(); groupLists(); if (openNew) { const d = $('#main details.novo'); if (d) { d.open = true; const f = d.querySelector('input,textarea'); f && f.focus(); } openNew = false; } }
+  /* nome acessível nos campos que só têm texto de exemplo, e estado dos filtros */
+  const acessivel = () => {
+    $$('#main :is(input,textarea)[placeholder]:not([aria-label])').forEach(i => { if (!i.labels.length) i.setAttribute('aria-label', i.placeholder) });
+    $$('#main :is(.chip,.doc-tipo,.cal-dia)').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+  };
+  function render() { render0(); groupLists(); acessivel(); if (openNew) { const d = $('#main details.novo'); if (d) { d.open = true; const f = d.querySelector('input,textarea'); f && f.focus(); } openNew = false; } }
   function groupLists() {
     let run = []; const flush = () => { if (!run.length) return; const w = document.createElement('div'); w.className = 'list'; run[0].before(w); run.forEach(x => w.append(x)); run = []; };
     [...$('#main').children].forEach(c => c.matches('article.lead') ? run.push(c) : flush()); flush();
@@ -436,7 +443,7 @@
       const l = vis(data.mensagens), base = l.length ? l : [];
       const cats = ['todos', ...Object.keys(MCAT)];
       m.innerHTML = head('Mensagens prontas', 'Escolha o cliente e o serviço, depois copie ou abra a mensagem direto no WhatsApp.') +
-        `<div class="disparo"><b>Disparo rápido</b><div class="fgrid"><input class="input" id="dNome" placeholder="Nome do cliente" value="${esc(disp.nome)}"><input class="input" id="dTel" type="tel" placeholder="WhatsApp com DDD" value="${esc(disp.tel)}"><select class="input" id="dServ"><option value="">Serviço (opcional)</option>${data.servicos.map(x => `<option${x.nome === disp.serv ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div><p class="portfolio-copy">As palavras {nome}, {servico} e {atendente} são trocadas automaticamente.</p></div>` +
+        `<div class="disparo"><b>Disparo rápido</b><div class="fgrid"><input class="input" id="dNome" placeholder="Nome do cliente" value="${esc(disp.nome)}"><input class="input" id="dTel" type="tel" placeholder="WhatsApp com DDD" value="${esc(disp.tel)}"><select class="input" id="dServ" aria-label="Serviço"><option value="">Serviço (opcional)</option>${data.servicos.map(x => `<option${x.nome === disp.serv ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div><p class="portfolio-copy">As palavras {nome}, {servico} e {atendente} são trocadas automaticamente.</p></div>` +
         `<div class="chips">${cats.map(k => `<button class="chip${k === mf ? ' on' : ''}" data-mf="${k}">${k === 'todos' ? 'Todas' : MCAT[k]}</button>`).join('')}</div>` +
         (!data.mensagens.length && papel !== 'vendas' ? `<div class="portfolio-import"><span>Carregue 8 modelos prontos (abordagem, follow-up, proposta e mais) e edite como quiser.</span><button class="btn btn-ghost btn-sm" data-act="seed-msg">Carregar modelos</button></div>` : '') +
         form('mensagens', '<input class="input" name="titulo" placeholder="Título da mensagem" required><select class="input" name="categoria" aria-label="Categoria">' + opts(MCAT, 'abordagem') + '</select><textarea class="input textarea" name="texto" placeholder="Texto. Use {nome}, {servico} e {atendente}" required></textarea>', 'Adicionar mensagem') +
@@ -489,7 +496,7 @@
     } else if (papel === 'vendas') {
       const fut = agFut();
       m.innerHTML = head(`${saud()}, ${esc(nome)}`, novos ? `Há ${novos} lead${novos > 1 ? 's novos esperando' : ' novo esperando'} contato.` : 'Tudo em dia por aqui.', 1) +
-        `<div class="quick">${[['leads', 'Lead'], ['clientes', 'Cliente'], ['agenda', 'Compromisso']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">＋ ${t}</button>`).join('')}<button class="qbtn" data-go="mensagens">💬 Mensagens prontas</button><button class="qbtn" data-go="servicos">🧾 Serviços e valores</button></div>` +
+        `<div class="quick">${[['leads', 'Lead'], ['clientes', 'Cliente'], ['agenda', 'Compromisso']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">${ic('plus')} ${t}</button>`).join('')}<button class="qbtn" data-go="mensagens">${ic('message-circle')} Mensagens prontas</button><button class="qbtn" data-go="servicos">${ic('tags')} Serviços e valores</button></div>` +
         `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('leads', 'contatado', 'Contatados', by('contatado').length, 'contatado')}${tile('leads', 'agendado', 'Agendados', by('agendado').length, 'agendado')}${tile('clientes', '', 'Clientes', mineOf(data.clientes).length, '')}${tile('comissoes', '', 'Minha comissão no mês', brl(calcCom(hoje().slice(0, 7)).comissao + (calcCom(hoje().slice(0, 7)).bonusOk ? COM.bonus : 0)), 'sm')}</div>` +
         (novos ? '<h2 class="sec-title">Leads para responder</h2>' + by('novo').slice(0, 4).map(lead).join('') : '') +
         '<h2 class="sec-title">Próximos compromissos</h2>' + (fut.length ? fut.slice(0, 3).map(ag).join('') : empty('Nada marcado.'));
@@ -498,7 +505,7 @@
         fbs = mineOf(data.feedbacks), med = fbs.length ? fbs.reduce((s, f) => s + (Number(f.nota) || 0), 0) / fbs.length : 0,
         mrr = mineOf(data.projetos).filter(p => p.status === 'andamento').reduce((s, p) => s + (Number(p.mensalidade) || 0), 0), sm = hoje().slice(0, 7), fm = mineOf(data.financeiro).filter(f => (f.data || '').startsWith(sm)), fut = agFut();
       m.innerHTML = head(`${saud()}, ${esc(nome)}`, novos ? `Você tem ${novos} lead${novos > 1 ? 's novos esperando' : ' novo esperando'} resposta.` : 'Tudo em dia por aqui.', 1) +
-        `<div class="quick">${[['clientes', 'Cliente'], ['projetos', 'Projeto'], ['financeiro', 'Lançamento'], ['agenda', 'Compromisso'], ['feedbacks', 'Feedback']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">＋ ${t}</button>`).join('')}</div>` +
+        `<div class="quick">${[['clientes', 'Cliente'], ['projetos', 'Projeto'], ['financeiro', 'Lançamento'], ['agenda', 'Compromisso'], ['feedbacks', 'Feedback']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">${ic('plus')} ${t}</button>`).join('')}</div>` +
         `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('agenda', '', 'Compromissos', fut.length, 'agendado')}${tile('projetos', '', 'Projetos ativos', mineOf(data.projetos).filter(p => p.status === 'andamento').length, 'contatado')}${tile('financeiro', '', 'Saldo do mês', brl(soma(fm, 'entrada') - soma(fm, 'saida')), 'sm')}${tile('projetos', '', 'Mensalidades ativas', brl(mrr), 'sm')}${tile('comissoes', '', 'Comissão a pagar', brl(calcCom(hoje().slice(0, 7)).aPagar), 'sm')}${tile('documentos', '', 'Cobranças em aberto', brl(emAberto()), 'sm')}${tile('feedbacks', '', 'Nota média', fbs.length ? med.toFixed(1).replace('.', ',') : '—', 'agendado')}</div>` +
         (novos ? '<h2 class="sec-title">Leads para responder</h2>' + by('novo').slice(0, 3).map(lead).join('') : '') + '<h2 class="sec-title">Próximos compromissos</h2>' + (fut.length ? fut.slice(0, 3).map(ag).join('') : empty('Nada marcado.')) +
         (atenc.length ? '<h2 class="sec-title">Prazos nos próximos 7 dias</h2>' + atenc.map(proj).join('') : '') +

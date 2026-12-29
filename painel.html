@@ -6,7 +6,6 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Painel – Orvyn</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#1C1338">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +14,39 @@
 <link rel="stylesheet" href="painel.css">
 </head>
 <body>
+<!-- Ícones: Lucide 0.469 (ISC License, Copyright (c) Lucide Contributors), https://lucide.dev/license -->
+<svg style="display:none" aria-hidden="true">
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m4.9 4.9 14.2 14.2" /></symbol>
+<symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 12h.01M18 12h.01" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></symbol>
+<symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+<symbol id="i-file-pen" viewBox="0 0 24 24"><path d="M12.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v9.5" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M13.378 15.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></symbol>
+<symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+<symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" /><path d="m7.5 4.27 9 5.15" /></symbol>
+<symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /><circle cx="6.5" cy="6.5" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-qr-code" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1" /><rect width="5" height="5" x="16" y="3" rx="1" /><rect width="5" height="5" x="3" y="16" rx="1" /><path d="M21 16h-3a2 2 0 0 0-2 2v3" /><path d="M21 21v.01" /><path d="M12 7v3a2 2 0 0 1-2 2H7" /><path d="M3 12h.01" /><path d="M12 3h.01" /><path d="M12 16v.01" /><path d="M16 12h1" /><path d="M21 12v.01" /><path d="M12 21v-1" /></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" /></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="i-tags" viewBox="0 0 24 24"><path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19" /><path d="M9.586 5.586A2 2 0 0 0 8.172 5H3a1 1 0 0 0-1 1v5.172a2 2 0 0 0 .586 1.414L8.29 18.29a2.426 2.426 0 0 0 3.42 0l3.58-3.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="6.5" cy="9.5" r=".5" fill="currentColor" /></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
 
 <!-- LOGIN -->
 <div id="lockScreen" class="lock-screen verificando">
@@ -24,7 +56,7 @@
     <p class="lock-wait" role="status">Abrindo o painel…</p>
     <p class="lock-sub">Entre com o e-mail e a senha da equipe.</p>
     <form id="lockForm">
-      <input type="email" id="lockEmail" class="input" placeholder="E-mail" autocomplete="username" aria-label="E-mail" required>
+      <input type="email" id="lockEmail" class="input" spellcheck="false" placeholder="E-mail" autocomplete="username" aria-label="E-mail" required>
       <input type="password" id="lockPassword" class="input" placeholder="Senha" autocomplete="current-password" aria-label="Senha" required>
       <label class="check"><input type="checkbox" id="lockLembrar" checked> Continuar conectado neste aparelho</label>
       <button type="submit" class="btn btn-primary btn-block" id="lockSubmit">Entrar</button>
@@ -43,31 +75,31 @@
         <img class="brand-logo" src="favicon.svg" alt="">
         <div><div class="brand-name">Orvyn</div><div class="brand-sub" id="userMail"></div></div>
       </div>
-      <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema" title="Alternar modo claro/escuro">🌙</button>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menu"><span class="nav-toggle-icon"></span></button>
+      <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema" title="Alternar modo claro/escuro"></button>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidebarMenu"><span class="nav-toggle-icon"></span></button>
     </div>
     <div class="sidebar-menu" id="sidebarMenu">
       <nav class="nav">
-        <button class="nav-btn active" data-view="inicio"><span class="ico">🏠</span>Início</button>
+        <button class="nav-btn active" data-view="inicio"><svg class="ico" aria-hidden="true"><use href="#i-house"/></svg>Início</button>
         <span class="nav-sec">Atendimento</span>
-        <button class="nav-btn" data-view="leads"><span class="ico">📥</span>Leads <span class="count hidden" id="newCount">0</span></button>
-        <button class="nav-btn" data-view="clientes"><span class="ico">👥</span>Clientes</button>
-        <button class="nav-btn" data-view="servicos"><span class="ico">🧾</span>Serviços</button>
-        <button class="nav-btn" data-view="mensagens"><span class="ico">💬</span>Mensagens</button>
-        <button class="nav-btn" data-view="agenda"><span class="ico">📅</span>Agenda</button>
+        <button class="nav-btn" data-view="leads"><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg>Leads <span class="count hidden" id="newCount">0</span></button>
+        <button class="nav-btn" data-view="clientes"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Clientes</button>
+        <button class="nav-btn" data-view="servicos"><svg class="ico" aria-hidden="true"><use href="#i-tags"/></svg>Serviços</button>
+        <button class="nav-btn" data-view="mensagens"><svg class="ico" aria-hidden="true"><use href="#i-message-circle"/></svg>Mensagens</button>
+        <button class="nav-btn" data-view="agenda"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>Agenda</button>
         <span class="nav-sec" data-socio>Trabalho</span>
-        <button class="nav-btn" data-view="projetos"><span class="ico">🗂️</span>Projetos</button>
-        <button class="nav-btn" data-view="portfolio"><span class="ico">🖼️</span>Portfólio</button>
-        <button class="nav-btn" data-view="feedbacks"><span class="ico">⭐</span>Feedbacks</button>
+        <button class="nav-btn" data-view="projetos"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg>Projetos</button>
+        <button class="nav-btn" data-view="portfolio"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>Portfólio</button>
+        <button class="nav-btn" data-view="feedbacks"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>Feedbacks</button>
         <span class="nav-sec">Dinheiro e papelada</span>
-        <button class="nav-btn" data-view="documentos"><span class="ico">📄</span>Documentos</button>
-        <button class="nav-btn" data-view="financeiro"><span class="ico">💰</span>Financeiro</button>
-        <button class="nav-btn" data-view="comissoes"><span class="ico">💼</span>Comissões</button>
-        <button class="nav-btn" data-view="pix"><span class="ico">🏦</span>Pix</button>
+        <button class="nav-btn" data-view="documentos"><svg class="ico" aria-hidden="true"><use href="#i-file-text"/></svg>Documentos</button>
+        <button class="nav-btn" data-view="financeiro"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg>Financeiro</button>
+        <button class="nav-btn" data-view="comissoes"><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg>Comissões</button>
+        <button class="nav-btn" data-view="pix"><svg class="ico" aria-hidden="true"><use href="#i-qr-code"/></svg>Pix</button>
         <span class="nav-sec">Ajustes</span>
-        <button class="nav-btn" data-view="config"><span class="ico">⚙️</span>Configurações</button>
+        <button class="nav-btn" data-view="config"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg>Configurações</button>
       </nav>
-      <a class="site-btn" href="/" target="_blank" rel="noopener"><span aria-hidden="true">↗</span> Ver o site</a>
+      <a class="site-btn" href="/" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-external-link"/></svg> Ver o site</a>
       <button class="btn-logout" id="btnLogout">Sair</button>
     </div>
   </aside>
