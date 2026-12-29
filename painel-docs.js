@@ -75,7 +75,16 @@
   /* desconto para quem paga a mensalidade adiantada: [plano, meses, desconto %] */
   const PLANOS = [['Mensal', 1, 0], ['Trimestral', 3, 2], ['Semestral', 6, 4], ['Anual', 12, 8]];
   const SIM = { sim: 'Sim', nao: 'Não' };
+  /* proposta: soma dos serviços, com o desconto só na parte única */
+  const totProp = d => {
+    const s = k => (d.itens || []).reduce((t, i) => t + Math.round(num(i[k]) * (num(i.qtd) || 1) * 100), 0) / 100, unico = s('valor');
+    return { unico, desconto: num(d.desconto), total: Math.round((unico - num(d.desconto)) * 100) / 100, mensal: s('mensal') };
+  };
   const TIPOS = {
+    proposta: { nome: 'Proposta comercial', sigla: 'PRO', ico: 'tags', desc: 'Serviços e valores para o cliente aprovar', campos: [
+      ['servico', 'O que vamos fazer *', 'area', ''], ['desconto', 'Desconto no valor único (R$)', 'valor', ''], ['entrada', 'Entrada (%)', 'numero', '@entrada'], ['parcelas', 'Parcelas sem acréscimo', 'numero', '1'],
+      ['pagamento', 'Forma de pagamento', 'opcao', TODAS, { [TODAS]: 'Qualquer uma delas', ...FORMAS }], ['prazoDias', 'Prazo (dias corridos)', 'numero', '30'], ['revisoes', 'Rodadas de ajustes', 'numero', '@revisoes'], ['validade', 'Proposta válida até *', 'data', '@mais15'],
+      ['extra', 'Observações (uma por linha)', 'area', '']] },
     contrato: { nome: 'Contrato de serviço', sigla: 'CTR', ico: 'file-pen', desc: 'Entre vocês dois e o cliente', campos: [
       ['servico', 'O que será feito *', 'area', '', 'Ex.: criação de site institucional com painel administrativo'],
       ['entregas', 'O que será entregue (um item por linha)', 'area', ''],
@@ -125,6 +134,33 @@
   const fecho = d => ['p', `${ou(((d.ctx || {}).agencia || {}).cidade, '____________________')}, ${dataLonga(d.data)}.`];
 
   const MODELOS = {
+    proposta(d) {
+      const t = totProp(d), ent = Math.min(100, Math.max(0, num(d.entrada))), vEnt = Math.round(t.total * ent) / 100, parc = Math.max(1, Math.floor(num(d.parcelas)) || 1), obs = linhas(d.extra), ct = [d.cliEmail, d.cliTel].filter(Boolean).join(' · ');
+      const pag = [];
+      if (t.total > 0) pag.push(ent > 0 && ent < 100 ? `O valor único é pago em duas partes: ${brl(vEnt)} de entrada (${ent}%), antes do início, e ${brl(t.total - vEnt)} depois da aprovação final.` : ent >= 100 ? 'O valor único é pago à vista, antes do início.' : 'O valor único é pago depois da aprovação final.');
+      if (t.mensal > 0) { const m = 'O valor mensal é cobrado enquanto o serviço contínuo estiver ativo.'; if (pag.length) pag[0] += ' ' + m; else pag.push(m) }
+      pag.push(`São aceitos: ${ou(d.pagamento, TODAS)}.` + (parc > 1 ? ` O valor único pode ser dividido em até ${parc} vezes, sem acréscimo da Orvyn.` : '') + ' No cartão, a taxa da maquininha é somada ao valor.');
+      return { titulo: 'Proposta comercial', blocos: [['kv', [['Cliente', ou(d.cliNome)], ...(ct ? [['Contato', ct]] : []), ['Válida até', dataBR(d.validade)]]],
+        ['h', 'O que vamos fazer'], ['p', ou(d.servico)],
+        ['h', 'Serviços e valores'], ['tab', { cols: [['Serviço', 92], ['Qtd.', 14], ['Valor único', 32], ['Por mês', 32]], rows: (d.itens || []).map(i => { const q = num(i.qtd) || 1; return [i.nome + (i.desc ? ': ' + i.desc : ''), String(q).replace('.', ','), num(i.valor) ? brl(num(i.valor) * q) : '-', num(i.mensal) ? brl(num(i.mensal) * q) : '-'] }) }],
+        ...(t.desconto > 0 ? [['p', `Soma dos serviços: ${brl(t.unico)}. Desconto: ${brl(t.desconto)}.`]] : []),
+        ['caixa', [...(t.total > 0 || !t.mensal ? [['Valor único', brl(t.total), 1]] : []), ...(t.mensal > 0 ? [['Valor por mês', brl(t.mensal), 1]] : [])]],
+        ['h', 'Pagamento'], ...pag.map(p => ['p', p]),
+        ['h', 'Prazo e ajustes'], ['p', `O prazo estimado é de ${ou(d.prazoDias, '30')} dias corridos, contados da entrada e do recebimento dos materiais. Estão incluídas até ${ou(d.revisoes, '2')} rodadas de ajustes por etapa.`],
+        ...(obs.length ? [['h', 'Observações'], ['lista', obs]] : []),
+        ['h', 'Como aprovar'], ['p', `Responda por WhatsApp ou e-mail até ${dataBR(d.validade)} dizendo que aprova esta proposta. Em seguida, enviamos o contrato, e o trabalho começa depois da assinatura. O que não está descrito aqui é orçado à parte.`]
+      ] };
+    },
+    /* resumo do mês: não é um documento do cliente, por isso não está em TIPOS */
+    resumo(d) {
+      const r = d.dados, tab = l => ['tab', { cols: [['Data', 26], ['Descrição', 84], ['De quem', 28], ['Valor', 32]], rows: l.map(f => [dataBR(f.data), f.descricao, f.quem, brl(f.valor)]) }];
+      return { titulo: `Resumo de ${r.mes}`, blocos: [['caixa', [['Entradas', brl(r.entradas), 1], ['Saídas', brl(r.saidas), 1], ['Saldo do mês', brl(r.entradas - r.saidas), 1], ['Cobranças em aberto no mês', brl(r.aberto), 1]]],
+        ['h', 'Parte de cada sócio'], ['tab', { cols: [['Sócio', 56], ['Entradas', 38], ['Saídas', 38], ['Resultado', 38]], rows: r.partes.map(([n, e, s]) => [n, brl(e), brl(s), brl(e - s)]) }], ['p', 'O que está no nome dos dois é dividido ao meio.'],
+        ['h', 'Comissão da Maria'], ['tab', { cols: [['Vendas confirmadas', 44], ['Total vendido', 42], ['Comissão e bônus', 42], ['Já pago', 42]], rows: [[String(r.com.n), brl(r.com.total), brl(r.com.devido), brl(r.com.pago)]] }],
+        ['p', r.com.aPagar > 0 ? `Falta pagar ${brl(r.com.aPagar)}. Esse valor ainda não está nas saídas.` : 'Não há comissão a pagar neste mês.'],
+        ['h', 'Entradas'], r.listaE.length ? tab(r.listaE) : ['p', 'Nenhuma entrada neste mês.'], ['h', 'Saídas'], r.listaS.length ? tab(r.listaS) : ['p', 'Nenhuma saída neste mês.'],
+        ['nota', 'Resumo interno, feito com os lançamentos do Financeiro. Não substitui a contabilidade.']] };
+    },
     /* contrato completo (modelo 2). Os contratos emitidos antes dele continuam saindo com o texto original. */
     contrato(d, a) {
       if (d.modelo !== 2) return MODELOS.contratoAntigo(d, a);
@@ -262,6 +298,7 @@
       pix: { tipo: 'aleatoria', chave: '00000000-0000-0000-0000-000000000000', titular: 'EXEMPLO NAO PAGAR', banco: 'Banco Exemplo', cidade: 'EXEMPLO' } }
   };
   const EX = {
+    proposta: { data: '2026-03-02', validade: '2026-03-17', servico: 'Site para a cafeteria aparecer no Google, mostrar o cardápio no celular e receber pedidos pelo WhatsApp.', itens: [{ nome: 'Site institucional', desc: 'páginas de início, história e contato, com painel administrativo', qtd: 1, valor: 1500, mensal: 95 }, { nome: 'Cardápio digital com QR Code', desc: 'fácil de atualizar, com QR Code para as mesas', qtd: 1, valor: 400, mensal: 0 }], desconto: 100, entrada: '50', parcelas: '2', pagamento: TODAS, prazoDias: '30', revisoes: '2', extra: 'As fotos dos produtos serão enviadas pela cafeteria.' },
     contrato: { modelo: 2, homologa: '30', manutDias: '30', parcelas: '2', opcionais: 'Criação de logotipo e identidade visual\nEdição de fotos e vídeos\nNovas páginas e funções depois da entrega', servico: 'criação de site institucional com cardápio digital e painel administrativo.', entregas: 'Página inicial, história e contato\nCardápio digital com QR Code para as mesas\nPainel para atualizar produtos e preços\nPublicação do site e orientação de uso', valor: 1800, entrada: '50', mensalidade: 95, diaVenc: '10', pagamento: TODAS, prazoDias: '30', revisoes: '2', portfolio: 'sim', extra: 'O CLIENTE enviará as fotos dos produtos em até 5 dias úteis após a assinatura.' },
     imagem: { servico: 'fotos e vídeos da cafeteria, nome, marca e depoimento em vídeo da representante.', finalidade: 'site, portfólio e redes sociais da Orvyn.', vigencia: '5 anos' },
     entrega: { data: '2026-04-08', servico: 'site institucional com cardápio digital e painel administrativo.', entregas: 'Site publicado\nCardápio digital e arquivo do QR Code\nAcesso ao painel administrativo\nGuia rápido de uso', link: 'https://exemplo.com', garantia: '90', extra: 'As fotos de duas bebidas serão trocadas quando o CLIENTE enviar as novas.' },
@@ -288,7 +325,7 @@
     i.onerror = () => ok(null); i.src = 'logo.svg';
   }));
   /* As fontes padrão do PDF não têm emoji nem símbolos fora do alfabeto latino */
-  const txt = t => String(t ?? '').replace(/[^\x20-\x7E\u00A0-\u00FF–—‘’“”•…€™]/g, '');
+  const txt = t => String(t ?? '').replace(/\s*\n\s*/g, ' ').replace(/[^\x20-\x7E\u00A0-\u00FF–—‘’“”•…€™]/g, '');
 
   const gerar = async d => {
     await lib(...JSPDF);
@@ -385,7 +422,7 @@
   };
   const nomeArq = d => semAcento(`${d.numero || TIPOS[d.tipo].sigla} ${d.cliNome || ''}`).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
   window.ORVYN_DOCS = {
-    TIPOS, PADROES, TODAS, forma, taxaDe, totalDe, chaveOk, exemplo, montar, extenso, pixCopiaECola, brl, nomeArq,
+    TIPOS, PADROES, TODAS, totProp, forma, taxaDe, totalDe, chaveOk, exemplo, montar, extenso, pixCopiaECola, brl, nomeArq,
     baixar: async d => (await gerar(d)).save(nomeArq(d)),
     arquivo: async d => new File([(await gerar(d)).output('blob')], nomeArq(d), { type: 'application/pdf' })
   };
