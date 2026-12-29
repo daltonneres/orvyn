@@ -16,11 +16,11 @@
   /* Acesso de vendas: qualquer e-mail que NÃO esteja em EQUIPE entra com acesso restrito (sem projetos, portfólio, feedbacks e financeiro).
      Para mostrar o nome da pessoa no painel, acrescente o e-mail aqui. */
   const VENDAS = { 'acesso.maria17@gmail.com': 'Maria' };
-  const VIEWS_VENDAS = ['inicio', 'leads', 'clientes', 'servicos', 'mensagens', 'agenda', 'comissoes', 'pix'];
+  const VIEWS_VENDAS = ['inicio', 'leads', 'clientes', 'servicos', 'mensagens', 'agenda', 'comissoes', 'pix', 'config'];
   /* Regra de comissão da vendedora: 30% por venda e bônus ao passar de 10 vendas no mês */
   const COM = { pct: 30, bonusMais: 10, bonus: 100 };
   const PIXT = { cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', tel: 'Telefone', aleatoria: 'Chave aleatória' };
-  const COLS_TODAS = ['leads', 'clientes', 'projetos', 'portfolio', 'financeiro', 'agenda', 'feedbacks', 'servicos', 'mensagens', 'vendas', 'pix'];
+  const COLS_TODAS = ['leads', 'clientes', 'projetos', 'portfolio', 'financeiro', 'agenda', 'feedbacks', 'servicos', 'mensagens', 'vendas', 'pix', 'documentos', 'config'];
   const COLS_VENDAS = ['leads', 'clientes', 'agenda', 'servicos', 'mensagens', 'vendas', 'pix'];
   const MCAT = { abordagem: 'Primeira abordagem', followup: 'Follow-up', agendamento: 'Agendamento', proposta: 'Proposta', posvenda: 'Pós-venda', outro: 'Outra' };
   const SERV_PADRAO = [
@@ -99,15 +99,23 @@
   setTheme(saved || (matchMedia('(prefers-color-scheme:dark)').matches ? 'escuro' : 'claro'));
   themeBtn.onclick = () => setTheme(document.documentElement.dataset.theme === 'escuro' ? 'claro' : 'escuro');
 
+  /* ---------- preferências deste aparelho (nunca guarda a senha) ---------- */
+  let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('orvyn_prefs')) || {} } catch (e) {}
+  const setPref = o => { Object.assign(prefs, o); try { localStorage.setItem('orvyn_prefs', JSON.stringify(prefs)) } catch (e) {} };
+  const aplicaLista = () => document.body.classList.toggle('em-linhas', prefs.lista === 'linhas');
+  aplicaLista();
+
   /* ---------- login ---------- */
   const D = window.PAINEL_DADOS || { ready: false };
   const lockErr = $('#lockError');
   const showErr = (t, ok) => { lockErr.textContent = t; lockErr.classList.toggle('ok', !!ok); lockErr.classList.remove('hidden') };
-  if (!D.ready) { showErr('O banco de dados não foi conectado. Confira o firebase-config.js.'); $('#lockSubmit').disabled = true; return; }
+  const mostraLogin = () => { $('#lockScreen').classList.remove('verificando'); $('#lockEmail').value = $('#lockEmail').value || prefs.email || ''; $('#lockLembrar').checked = prefs.lembrar !== false };
+  if (!D.ready) { mostraLogin(); showErr('O banco de dados não foi conectado. Confira o firebase-config.js.'); $('#lockSubmit').disabled = true; return; }
   $('#lockForm').onsubmit = async e => {
     e.preventDefault(); lockErr.classList.add('hidden');
     const btn = $('#lockSubmit'); btn.disabled = true;
-    try { await D.signIn($('#lockEmail').value.trim(), $('#lockPassword').value) } catch (err) { showErr(err.message) }
+    const mail = $('#lockEmail').value.trim(), lembrar = $('#lockLembrar').checked;
+    try { await D.signIn(mail, $('#lockPassword').value, lembrar); setPref({ lembrar, email: lembrar ? mail : '' }) } catch (err) { showErr(err.message) }
     btn.disabled = false;
   };
   $('#lockForgot').onclick = async () => {
@@ -120,14 +128,15 @@
 
   /* ---------- estado e menu ---------- */
   let papel = 'socio', disp = { nome: '', tel: '', serv: '' }, pf = 'todos', q = '', openNew = false, view = 'inicio', filter = 'todos', mine = true, mes = hoje().slice(0, 7), eu = null, nome = '', unsubs = [];
-  let data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [] };
+  let data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [], documentos: [], config: [] };
   setInterval(() => { const clock = $('#panelClock'); if (clock) clock.textContent = new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' }); }, 60000);
   const menu = $('#sidebarMenu'), toggle = $('#navToggle');
   toggle.onclick = () => { menu.classList.toggle('open'); toggle.classList.toggle('open') };
   const go = (v, f) => {
     if (papel === 'vendas' && !VIEWS_VENDAS.includes(v)) v = 'inicio';
-    view = v; if (f) filter = f;
+    view = v; if (f) filter = f; setPref({ view: v });
     $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    const at = $('.nav-btn.active'); if (at && innerWidth > 820) at.scrollIntoView({ block: 'nearest' });
     menu.classList.remove('open'); toggle.classList.remove('open');
     render();
   };
@@ -299,10 +308,88 @@
   const abrirHorarios = () => `<details class="novo"><summary>🕒 Abrir horários para reunião</summary><form class="fgrid" data-slots><input class="input" name="data" type="date" value="${dia < hoje() ? hoje() : dia}" min="${hoje()}" required aria-label="Data"><input class="input" name="horas" placeholder="Horários: 09:00, 10:30, 14:00" required><select class="input" name="resp" aria-label="Com quem">${opts({ guilherme: 'Guilherme', dalton: 'Dalton', ambos: 'Os dois' }, eu)}</select><select class="input" name="semanas" aria-label="Repetir"><option value="1">Só nesse dia</option><option value="4">Repetir por 4 semanas</option><option value="8">Repetir por 8 semanas</option></select><button class="btn btn-primary" type="submit">Abrir horários</button></form></details>`;
 
   const fbDe = c => data.feedbacks.filter(f => f.clienteId === c.id || String(f.clienteNome || '').trim().toLowerCase() === String(c.nome || '').trim().toLowerCase());
-  const cliItem = c => item('clientes', c, 'novo', c.nome, meta(c.tel, c.descricao, quem(c.resp), fbDe(c).length && fbDe(c).length + ' feedback(s)'), '', c.tel ? `<a class="btn btn-ghost btn-sm" href="${wa(phone(c.tel), `Olá, ${c.nome}! Aqui é da Orvyn. A sua opinião é muito importante para a gente: como foi trabalhar com a Orvyn? Responda por aqui mesmo, em poucas palavras, e se puder dê uma nota de 1 a 5. Obrigado!`)}" target="_blank" rel="noopener">Pedir feedback</a>` : '');
+  const cliItem = c => item('clientes', c, 'novo', c.nome, meta(c.tel, c.descricao, quem(c.resp), fbDe(c).length && fbDe(c).length + ' feedback(s)'), '', c.tel ? `<a class="btn btn-ghost btn-sm" href="${wa(phone(c.tel), `Olá, ${c.nome}! Aqui é da Orvyn. A sua opinião é muito importante para a gente: como foi trabalhar com a Orvyn? Responda por aqui mesmo, em poucas palavras, e se puder dê uma nota de 1 a 5. Obrigado!`)}" target="_blank" rel="noopener">Pedir feedback</a>` : '').replace('<div class="lead-ctl">', papel === 'vendas' ? '<div class="lead-ctl">' : `${cliForm(c)}<div class="lead-ctl"><button class="btn btn-ghost btn-sm" data-act="cli-edit" type="button">Editar dados</button><button class="btn btn-ghost btn-sm" data-act="cli-doc" type="button">Criar documento</button>`);
   const temEx = () => data.portfolio.some(x => x.exemplo) || data.feedbacks.some(x => x.exemplo);
   const exBanner = () => `<div class="portfolio-import"><span>Quer ver como fica no site? Os exemplos entram já publicados, marcados como “exemplo”, e você remove com um clique.</span><button class="btn btn-ghost btn-sm" data-act="${temEx() ? 'unseed' : 'seed'}">${temEx() ? 'Remover exemplos' : 'Criar exemplos'}</button></div>`;
   const pfChips = () => '<div class="chips">' + ['todos', ...Object.keys(PTYPES)].map(k => `<button class="chip${k === pf ? ' on' : ''}" data-pf="${k}">${k === 'todos' ? 'Todos' : PTYPES[k]} (${k === 'todos' ? data.portfolio.length : data.portfolio.filter(p => p.categoria === k).length})</button>`).join('') + '</div>';
+  /* ---------- documentos e configurações (modelos e PDF em painel-docs.js) ---------- */
+  const DOC = window.ORVYN_DOCS, semAcesso = {};
+  let dv = null, df = 'todos'; /* dv = documento aberto no formulário; df = filtro da lista */
+  const cfgDe = id => data.config.find(x => x.id === id) || {};
+  const DST = { emitido: ['novo', 'Emitido'], enviado: ['contatado', 'Enviado'], assinado: ['agendado', 'Assinado'], aberta: ['novo', 'Em aberto'], paga: ['agendado', 'Paga'], cancelado: ['concluido', 'Cancelado'] };
+  const ASSINA = { ambos: 'Os dois sócios', dalton: 'Dalton', guilherme: 'Guilherme' };
+  const emAberto = () => data.documentos.filter(d => d.tipo === 'cobranca' && d.status === 'aberta').reduce((s, d) => s + (Number(d.valor) || 0), 0);
+  const campo = (n, rot, tipo, v, op) => `<label class="campo${tipo === 'area' ? ' largo' : ''}">${rot.replace(' *', '')}${tipo === 'area' ? `<textarea class="input textarea" name="${n}"${/\*$/.test(rot) ? ' required' : ''}>${esc(v)}</textarea>`
+    : tipo === 'opcao' ? `<select class="input" name="${n}">${opts(op, v)}</select>`
+    : `<input class="input" name="${n}" value="${esc(v)}" type="${{ valor: 'number', numero: 'number', data: 'date', email: 'email', tel: 'tel' }[tipo] || 'text'}"${tipo === 'valor' ? ' step="0.01" min="0"' : tipo === 'numero' ? ' min="0" step="any"' : ''}${/\*$/.test(rot) ? ' required' : ''}>`}</label>`;
+  const CLI = [['nome', 'Nome ou empresa *'], ['documento', 'CPF ou CNPJ'], ['representante', 'Quem assina pela empresa'], ['tel', 'WhatsApp', 'tel'], ['email', 'E-mail', 'email'], ['endereco', 'Endereço completo, com cidade e UF']];
+  const cliForm = c => `<form class="portfolio-edit hidden" data-cli-edit>${CLI.map(([n, r, t]) => campo(n, r, t, c[n])).join('')}${campo('descricao', 'O que estamos desenvolvendo', '', c.descricao)}<button class="btn btn-primary btn-sm" type="submit">Salvar dados</button></form>`;
+  const doCliente = c => ({ clienteId: c.id, cliNome: c.nome || '', cliDoc: c.documento || '', cliRep: c.representante || '', cliTel: c.tel || '', cliEmail: c.email || '', cliEnd: c.endereco || '' });
+  const novoDoc = (tipo, base = {}) => {
+    const ag = cfgDe('agencia'), d = { tipo, data: hoje(), assina: 'ambos' };
+    DOC.TIPOS[tipo].campos.forEach(([n, , , p]) => { d[n] = p === '@hoje' ? hoje() : p === '@eu' ? eu : p[0] === '@' ? (ag[p.slice(1)] || DOC.PADROES[p.slice(1)]) : p });
+    return { ...d, ...base };
+  };
+  const proxNumero = tipo => {
+    const pre = `${DOC.TIPOS[tipo].sigla}-${hoje().slice(0, 4)}-`;
+    return pre + String(Math.max(0, ...data.documentos.filter(d => (d.numero || '').startsWith(pre)).map(d => Number(d.numero.slice(pre.length)) || 0)) + 1).padStart(3, '0');
+  };
+  /* cópia dos dados de quem emite, para o PDF sair igual no futuro */
+  const contexto = d => {
+    const limpa = o => { const { id, criado, ...r } = o; return r }, px = data.pix.find(x => x.id === d.pixDe) || {}, dono = cfgDe(d.pixDe);
+    return { agencia: limpa(cfgDe('agencia')), socios: (d.assina === 'ambos' ? ['dalton', 'guilherme'] : [d.assina]).map(id => ({ ...limpa(cfgDe(id)), nome: cfgDe(id).nome || PESSOAS[id] })),
+      ...(d.tipo === 'cobranca' ? { pix: { tipo: px.tipo || '', chave: px.chave || '', titular: px.titular || dono.nome || PESSOAS[d.pixDe] || '', banco: px.banco || '', cidade: String(dono.cidade || '').split(/[\/,\-]/)[0].trim() } } : {}) };
+  };
+  const faltaDoc = d => {
+    const f = [];
+    if (d.tipo === 'cobranca') { if (!(data.pix.find(x => x.id === d.pixDe) || {}).chave) f.push(`a chave Pix de ${PESSOAS[d.pixDe]} (tela Pix)`) }
+    else (d.assina === 'ambos' ? ['dalton', 'guilherme'] : [d.assina]).forEach(id => { if (!cfgDe(id).cpf || !cfgDe(id).nome) f.push(`nome completo e CPF de ${PESSOAS[id]} (Configurações)`) });
+    if (['contrato', 'cancelamento'].includes(d.tipo) && (!d.cliDoc || !d.cliEnd)) f.push('CPF/CNPJ e endereço do cliente');
+    return f;
+  };
+  const textoFalta = l => `Falta preencher: ${l.join('; ')}. O documento sai sem essa informação.`;
+  const formDoc = () => {
+    const T = DOC.TIPOS[dv.tipo], falta = faltaDoc(dv);
+    return `<form class="painel-form" data-doc-form><h2>${dv.id ? 'Editar ' + esc(dv.numero) : esc(T.nome)}</h2><p>${T.desc}. O PDF é baixado ao salvar.</p>
+      <div class="aviso${falta.length ? '' : ' hidden'}">${esc(textoFalta(falta))}</div>
+      <div class="campos"><h3>Cliente</h3>${campo('clienteId', 'Buscar no cadastro', 'opcao', dv.clienteId, { '': 'Digitar os dados', ...Object.fromEntries(data.clientes.map(c => [esc(c.id), esc(c.nome)])) })}
+      ${campo('cliNome', 'Nome ou empresa *', '', dv.cliNome)}${campo('cliDoc', 'CPF ou CNPJ', '', dv.cliDoc)}${campo('cliRep', 'Quem assina pela empresa', '', dv.cliRep)}${campo('cliTel', 'WhatsApp', 'tel', dv.cliTel)}${campo('cliEmail', 'E-mail', 'email', dv.cliEmail)}${campo('cliEnd', 'Endereço completo', '', dv.cliEnd)}
+      <h3>Documento</h3>${data.projetos.length ? campo('projetoId', 'Puxar de um projeto', 'opcao', dv.projetoId, { '': 'Nenhum', ...Object.fromEntries(data.projetos.map(p => [esc(p.id), esc(p.nome)])) }) : ''}
+      ${T.campos.map(([n, r, t, , op]) => campo(n, r, t, dv[n], op)).join('')}
+      ${campo('assina', { recibo: 'Quem recebeu', cobranca: 'Serviço de quem' }[dv.tipo] || 'Quem assina pela Orvyn', 'opcao', dv.assina, ASSINA)}${campo('data', 'Data do documento *', 'data', dv.data)}</div>
+      <div class="lead-ctl"><button class="btn btn-primary" type="submit">Salvar e baixar PDF</button><button class="btn btn-ghost" type="button" data-doc="fechar">Cancelar</button></div></form>`;
+  };
+  const docItem = d => {
+    const venc = d.tipo === 'cobranca' && d.status === 'aberta' && d.vencimento && d.vencimento < hoje(), [cls, rot] = venc ? ['perdido', 'Vencida'] : DST[d.status] || DST.emitido, T = DOC.TIPOS[d.tipo];
+    if (!T) return '';
+    const fechado = d.status === 'assinado' || d.status === 'paga' || d.tipo === 'recibo';
+    return item('documentos', d, cls, d.cliNome || T.nome, meta(T.nome, d.numero, Number(d.valor) && brl(d.valor), d.tipo === 'cobranca' ? 'vence ' + fmtD(d.vencimento) : fmtD(d.data)), d.tipo === 'recibo' ? '' : `<span class="stamp ${cls}">${rot}</span>`,
+      `<p class="portfolio-copy">${esc(d.servico)}</p><button class="btn btn-primary btn-sm" data-doc="baixar">Baixar PDF</button><button class="btn btn-ghost btn-sm" data-doc="enviar">Enviar ao cliente</button>` +
+      (d.tipo === 'cobranca' && d.status === 'aberta' ? '<button class="btn btn-ghost btn-sm" data-doc="pagar">Recebi o pagamento</button>' : '') +
+      (fechado ? '' : '<button class="btn btn-ghost btn-sm" data-doc="editar">Editar</button>') +
+      (['cobranca', 'recibo'].includes(d.tipo) ? '' : `<select class="input sel" data-act="status" aria-label="Situação">${opts({ emitido: 'Emitido', enviado: 'Enviado', assinado: 'Assinado', cancelado: 'Cancelado' }, d.status)}</select>`));
+  };
+  const avisoRegras = c => semAcesso[c] ? '<div class="aviso">O banco de dados ainda não liberou esta área. Publique as novas regras do Firestore para salvar aqui. O PDF pode ser baixado mesmo assim.</div>' : '';
+  const telaDocs = () => {
+    const l = vis(data.documentos).filter(d => df === 'todos' || d.tipo === df);
+    return head('Documentos', 'Contratos, termos, cobranças e recibos em PDF, já com os dados da Orvyn e do cliente.') + avisoRegras('documentos') +
+      `<div class="doc-tipos">${Object.entries(DOC.TIPOS).map(([k, t]) => `<button class="doc-tipo${dv && !dv.id && dv.tipo === k ? ' on' : ''}" type="button" data-doc-tipo="${k}"><span aria-hidden="true">${t.ico}</span><b>${t.nome}</b><small>${t.desc}</small></button>`).join('')}</div>` + (dv ? formDoc() : '') +
+      `<h2 class="sec-title">Emitidos</h2><div class="chips">${['todos', ...Object.keys(DOC.TIPOS)].map(k => { const n = data.documentos.filter(d => k === 'todos' || d.tipo === k).length; return k === 'todos' || n ? `<button class="chip${k === df ? ' on' : ''}" data-df="${k}">${k === 'todos' ? 'Todos' : DOC.TIPOS[k].nome} (${n})</button>` : '' }).join('')}</div>` +
+      (l.length ? l.map(docItem).join('') : empty('Nenhum documento aqui ainda. Escolha um modelo acima para criar o primeiro.'));
+  };
+  const cfgForm = (id, tit, desc, campos) => { const x = cfgDe(id); return `<form class="painel-form" data-cfg="${id}"><h2>${tit}</h2><p>${desc}</p><div class="campos">${campos.map(([n, r, t, p]) => campo(n, r, t, x[n] ?? p ?? '')).join('')}</div><div class="lead-ctl"><button class="btn btn-primary" type="submit">Salvar</button></div></form>` };
+  const SOCIO = [['nome', 'Nome completo *'], ['cpf', 'CPF *'], ['endereco', 'Endereço (rua, número e bairro)'], ['cidade', 'Cidade/UF'], ['email', 'E-mail', 'email'], ['tel', 'WhatsApp', 'tel']];
+  const telaConfig = () => head('Configurações', papel === 'vendas' ? 'Como o painel aparece neste aparelho.' : 'O que você salva aqui entra sozinho nos contratos, cobranças e recibos.') +
+    `<section class="painel-form"><h2>Este aparelho</h2><p>Vale só neste navegador e é salvo na hora.</p><div class="campos">
+      ${campo('p_tema', 'Tema', 'opcao', document.documentElement.dataset.theme === 'escuro' ? 'escuro' : 'claro', { claro: 'Claro', escuro: 'Escuro' })}
+      ${campo('p_inicio', 'Ao abrir o painel, mostrar', 'opcao', prefs.inicio || 'ultima', { ultima: 'A última tela usada', inicio: 'O início' })}
+      ${campo('p_lista', 'Listas', 'opcao', prefs.lista || 'cartoes', { cartoes: 'Em cartões', linhas: 'Uma por linha' })}</div></section>` +
+    (papel === 'vendas' ? '' : avisoRegras('config') +
+      cfgForm(eu, 'Meus dados', 'Aparecem nos documentos que você assina.', SOCIO) +
+      cfgForm(eu === 'dalton' ? 'guilherme' : 'dalton', `Dados de ${PESSOAS[eu === 'dalton' ? 'guilherme' : 'dalton']}`, 'Necessários para os contratos assinados pelos dois.', SOCIO) +
+      cfgForm('agencia', 'Orvyn', 'Deixe o CNPJ em branco se ainda não houver: os contratos saem em nome dos dois sócios.', [['razao', 'Nome ou razão social', '', 'Orvyn'], ['documento', 'CNPJ'], ['endereco', 'Endereço'], ['cidade', 'Cidade/UF que aparece na assinatura'], ['email', 'E-mail', 'email', 'agencia.orvyn@gmail.com'], ['tel', 'WhatsApp', 'tel'], ['foro', 'Foro dos contratos (cidade/UF)'],
+        ['entrada', 'Entrada padrão (%)', 'numero', DOC.PADROES.entrada], ['revisoes', 'Rodadas de ajustes', 'numero', DOC.PADROES.revisoes], ['garantia', 'Garantia (dias)', 'numero', DOC.PADROES.garantia], ['multa', 'Multa por atraso (%)', 'numero', DOC.PADROES.multa], ['juros', 'Juros ao mês (%)', 'numero', DOC.PADROES.juros], ['aviso', 'Aviso para cancelar mensalidade (dias)', 'numero', DOC.PADROES.aviso]]));
+
   /* ---------- telas ---------- */
   function render() { render0(); groupLists(); if (openNew) { const d = $('#main details.novo'); if (d) { d.open = true; const f = d.querySelector('input,textarea'); f && f.focus(); } openNew = false; } }
   function groupLists() {
@@ -388,6 +475,8 @@
         form('agenda', `<input class="input" name="titulo" placeholder="Compromisso" required><input class="input" name="data" type="date" value="${t}" required aria-label="Data"><input class="input" name="hora" type="time" aria-label="Horário">`) + (papel === 'vendas' ? '' : abrirHorarios()) +
         '<h2 class="sec-title">Próximos</h2>' + (fut.length ? fut.map(ag).join('') : empty('Nada marcado.')) +
         (pas.length ? '<h2 class="sec-title">Anteriores</h2>' + pas.map(ag).join('') : '');
+    } else if (view === 'documentos') { m.innerHTML = telaDocs();
+    } else if (view === 'config') { m.innerHTML = telaConfig();
     } else if (view === 'feedbacks') {
       const l = mineOf(data.feedbacks), n = l.length, med = n ? l.reduce((s, f) => s + (Number(f.nota) || 0), 0) / n : 0;
       const card = (t, v, c) => `<div class="stat-card"><span class="stat-label">${t}</span><span class="stat-value sm ${c}">${v}</span></div>`;
@@ -410,7 +499,7 @@
         mrr = mineOf(data.projetos).filter(p => p.status === 'andamento').reduce((s, p) => s + (Number(p.mensalidade) || 0), 0), sm = hoje().slice(0, 7), fm = mineOf(data.financeiro).filter(f => (f.data || '').startsWith(sm)), fut = agFut();
       m.innerHTML = head(`${saud()}, ${esc(nome)}`, novos ? `Você tem ${novos} lead${novos > 1 ? 's novos esperando' : ' novo esperando'} resposta.` : 'Tudo em dia por aqui.', 1) +
         `<div class="quick">${[['clientes', 'Cliente'], ['projetos', 'Projeto'], ['financeiro', 'Lançamento'], ['agenda', 'Compromisso'], ['feedbacks', 'Feedback']].map(([v, t]) => `<button class="qbtn" data-go="${v}" data-new="1">＋ ${t}</button>`).join('')}</div>` +
-        `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('agenda', '', 'Compromissos', fut.length, 'agendado')}${tile('projetos', '', 'Projetos ativos', mineOf(data.projetos).filter(p => p.status === 'andamento').length, 'contatado')}${tile('financeiro', '', 'Saldo do mês', brl(soma(fm, 'entrada') - soma(fm, 'saida')), 'sm')}${tile('projetos', '', 'Mensalidades ativas', brl(mrr), 'sm')}${tile('comissoes', '', 'Comissão a pagar', brl(calcCom(hoje().slice(0, 7)).aPagar), 'sm')}${tile('feedbacks', '', 'Nota média', fbs.length ? med.toFixed(1).replace('.', ',') : '—', 'agendado')}</div>` +
+        `<div class="cards-grid">${tile('leads', 'novo', 'Leads novos', novos, 'novo')}${tile('agenda', '', 'Compromissos', fut.length, 'agendado')}${tile('projetos', '', 'Projetos ativos', mineOf(data.projetos).filter(p => p.status === 'andamento').length, 'contatado')}${tile('financeiro', '', 'Saldo do mês', brl(soma(fm, 'entrada') - soma(fm, 'saida')), 'sm')}${tile('projetos', '', 'Mensalidades ativas', brl(mrr), 'sm')}${tile('comissoes', '', 'Comissão a pagar', brl(calcCom(hoje().slice(0, 7)).aPagar), 'sm')}${tile('documentos', '', 'Cobranças em aberto', brl(emAberto()), 'sm')}${tile('feedbacks', '', 'Nota média', fbs.length ? med.toFixed(1).replace('.', ',') : '—', 'agendado')}</div>` +
         (novos ? '<h2 class="sec-title">Leads para responder</h2>' + by('novo').slice(0, 3).map(lead).join('') : '') + '<h2 class="sec-title">Próximos compromissos</h2>' + (fut.length ? fut.slice(0, 3).map(ag).join('') : empty('Nada marcado.')) +
         (atenc.length ? '<h2 class="sec-title">Prazos nos próximos 7 dias</h2>' + atenc.map(proj).join('') : '') +
         (fbs.length ? '<h2 class="sec-title">Últimos feedbacks</h2>' + fbs.slice(0, 2).map(fbItem).join('') : '');
@@ -437,7 +526,7 @@
       Promise.all(ex.map(([c, id]) => D.remove(c, id))).catch(() => alert('Não foi possível remover.')); return;
     }
     const f = e.target.closest('[data-filter]'); if (f) { filter = f.dataset.filter; return render() }
-    const mi = e.target.closest('[data-mine]'); if (mi) { mine = mi.dataset.mine === '1'; return render() }
+    const mi = e.target.closest('[data-mine]'); if (mi) { mine = mi.dataset.mine === '1'; setPref({ mine }); return render() }
     const g = e.target.closest('[data-go]'); if (g) { openNew = !!g.dataset.new; return go(g.dataset.go, g.dataset.f) }
     const importBtn = e.target.closest('[data-act="import-projects"]');
     if (importBtn) {
@@ -623,22 +712,118 @@
     Promise.resolve(D.add(col, o)).then(() => { fm.reset(); document.activeElement && document.activeElement.blur(); render() }).catch(falha);
   });
 
+  /* ---------- ações de documentos e configurações ---------- */
+  const semPdf = e => { console.error(e); alert('Não foi possível gerar o PDF. Verifique a internet e tente de novo.') };
+  const abreForm = d => { dv = d; go('documentos'); const f = $('[data-doc-form]'); if (f) f.scrollIntoView({ block: 'start', behavior: 'smooth' }) };
+  $('#main').addEventListener('click', async e => {
+    const tp = e.target.closest('[data-doc-tipo]'); if (tp) {
+      const { clienteId, cliNome, cliDoc, cliRep, cliTel, cliEmail, cliEnd } = dv && !dv.id ? dv : {};
+      return abreForm(novoDoc(tp.dataset.docTipo, cliNome ? { clienteId, cliNome, cliDoc, cliRep, cliTel, cliEmail, cliEnd } : {}));
+    }
+    const fl = e.target.closest('[data-df]'); if (fl) { df = fl.dataset.df; return render() }
+    const ca = e.target.closest('[data-act="cli-edit"],[data-act="cli-doc"]');
+    if (ca) {
+      const card = ca.closest('.lead'), c = data.clientes.find(x => x.id === card.dataset.id); if (!c) return;
+      if (ca.dataset.act === 'cli-edit') return card.querySelector('[data-cli-edit]').classList.toggle('hidden');
+      return abreForm(novoDoc('contrato', doCliente(c)));
+    }
+    const b = e.target.closest('[data-doc]'); if (!b) return;
+    if (b.dataset.doc === 'fechar') { dv = null; return render() }
+    const d = data.documentos.find(x => x.id === b.closest('.lead').dataset.id); if (!d) return;
+    if (b.dataset.doc === 'editar') return abreForm({ ...d });
+    if (b.dataset.doc === 'baixar') { b.disabled = true; await DOC.baixar(d).catch(semPdf); b.disabled = false; return }
+    if (b.dataset.doc === 'enviar') {
+      const nomeDoc = DOC.TIPOS[d.tipo].nome.toLowerCase(), msg = `Olá, ${d.cliNome}! Aqui é da Orvyn. Segue o documento: ${nomeDoc} ${d.numero}` + (d.tipo === 'cobranca' ? `, no valor de ${brl(d.valor)}, com vencimento em ${fmtD(d.vencimento)}.` : '.') + (d.tipo === 'cobranca' && d.ctx && d.ctx.pix && d.ctx.pix.chave ? `\n\nPix copia e cola:\n${DOC.pixCopiaECola({ ...d.ctx.pix, valor: d.valor })}\n\n` : ' ') + 'Qualquer dúvida, é só responder aqui.';
+      const marca = () => { if (d.status === 'emitido') upd('documentos', d.id, { status: 'enviado' }) };
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare) { /* celular: manda o PDF direto pelo app escolhido */
+        try { const f = await DOC.arquivo(d); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: msg }); return marca() } }
+        catch (err) { if (err.name === 'AbortError') return; if (err.name !== 'NotAllowedError') return semPdf(err) }
+        await DOC.baixar(d).catch(semPdf); alert('O PDF foi baixado. Agora é só anexar na conversa com o cliente.'); return;
+      }
+      if (digits(d.cliTel).length < 10) return alert('Este documento está sem o WhatsApp do cliente. Baixe o PDF ou edite os dados.');
+      if (!confirm('Vou abrir o WhatsApp do cliente e baixar o PDF. Depois é só anexar o arquivo na conversa.')) return;
+      window.open(wa(phone(d.cliTel), msg), '_blank'); await DOC.baixar(d).then(marca).catch(semPdf); return;
+    }
+    if (b.dataset.doc === 'pagar') {
+      if (!confirm(`Confirmar o recebimento de ${brl(d.valor)}? Vou lançar a entrada no financeiro e criar o recibo.`)) return;
+      b.disabled = true;
+      const { id, criado, vencimento, pixDe, status, extra, ...base } = d, rec = { ...base, tipo: 'recibo', extra: '', pagamento: 'Pix', pagoEm: hoje(), data: hoje(), numero: proxNumero('recibo'), titulo: '', status: 'emitido', cobranca: d.numero };
+      rec.titulo = `${rec.numero} ${rec.cliNome}`; rec.ctx = contexto(rec);
+      try {
+        await D.lote([['update', 'documentos', id, { status: 'paga', pagoEm: hoje() }], ['add', 'documentos', rec], ['add', 'financeiro', { tipo: 'entrada', descricao: `${d.numero} ${d.cliNome}`, valor: Number(d.valor) || 0, data: hoje(), resp: d.assina }]]);
+      } catch (err) { b.disabled = false; return falha() }
+      DOC.baixar(rec).catch(semPdf);
+    }
+  });
+  const avisoFalta = () => { const a = $('[data-doc-form] .aviso'), l = faltaDoc(dv); if (a) { a.classList.toggle('hidden', !l.length); a.textContent = textoFalta(l) } };
+  const guardaCampo = e => { const f = e.target.closest('[data-doc-form]'); if (f && dv && e.target.name) dv[e.target.name] = e.target.value };
+  $('#main').addEventListener('input', guardaCampo);
+  $('#main').addEventListener('change', e => {
+    guardaCampo(e);
+    const n = e.target.name, v = e.target.value;
+    if (n === 'p_tema') return setTheme(v);
+    if (n === 'p_inicio') return setPref({ inicio: v });
+    if (n === 'p_lista') { setPref({ lista: v }); return aplicaLista() }
+    if (!dv || !e.target.closest('[data-doc-form]')) return;
+    if (n === 'clienteId') { const c = data.clientes.find(x => x.id === v); if (c) Object.assign(dv, doCliente(c)); return render() }
+    if (n === 'projetoId') {
+      const p = data.projetos.find(x => x.id === v); if (!p) return;
+      dv.servico = p.nome + (p.descricao ? ': ' + p.descricao : '');
+      if ('valor' in dv && p.valor) dv.valor = p.valor; if ('mensalidade' in dv && p.mensalidade) dv.mensalidade = p.mensalidade;
+      const c = !dv.cliNome && data.clientes.find(x => nrm(x.nome) === nrm(p.clienteNome)); if (c) Object.assign(dv, doCliente(c));
+      return render();
+    }
+    if (n === 'assina' || n === 'pixDe') return render();
+    avisoFalta();
+  });
+  $('#main').addEventListener('submit', async e => {
+    const pega = f => { const o = Object.fromEntries(new FormData(f)); for (const k in o) o[k] = String(o[k]).trim(); return o };
+    const solta = () => document.activeElement && document.activeElement.blur();
+    const ce = e.target.closest('[data-cli-edit]');
+    if (ce) { e.preventDefault(); solta(); return upd('clientes', ce.closest('.lead').dataset.id, pega(ce)) }
+    const cf = e.target.closest('[data-cfg]');
+    if (cf) {
+      e.preventDefault(); solta(); const b = cf.querySelector('[type=submit]'), o = pega(cf);
+      try { await D.set('config', cf.dataset.cfg, o); const n = $(`[data-cfg="${cf.dataset.cfg}"] [type=submit]`) || b; n.textContent = 'Salvo ✓'; setTimeout(() => { n.textContent = 'Salvar' }, 1800) } catch (err) { console.error(err); falha() }
+      return;
+    }
+    const f = e.target.closest('[data-doc-form]'); if (!f || !dv) return;
+    e.preventDefault(); solta();
+    const { id, criado, ...base } = dv, d = { ...base, ...pega(f) };
+    ['valor', 'mensalidade', 'pago', 'devolver', 'receber'].forEach(k => { if (k in d) d[k] = Number(d[k]) || 0 });
+    if ((d.tipo === 'cobranca' || d.tipo === 'recibo') && !d.valor) return alert('Digite o valor.');
+    d.numero = d.numero || proxNumero(d.tipo); d.titulo = `${d.numero} ${d.cliNome}`; d.status = d.status || (d.tipo === 'cobranca' ? 'aberta' : 'emitido'); d.ctx = contexto(d);
+    f.querySelector('[type=submit]').disabled = true;
+    let salvo = true;
+    try { await (id ? D.update('documentos', id, d) : D.add('documentos', d)) } catch (err) { console.error(err); salvo = false }
+    if (salvo) {
+      dv = null; render();
+      /* completa só o que estava em branco no cadastro do cliente */
+      const c = data.clientes.find(x => x.id === d.clienteId), novo = {};
+      if (c) [['documento', 'cliDoc'], ['representante', 'cliRep'], ['tel', 'cliTel'], ['email', 'cliEmail'], ['endereco', 'cliEnd']].forEach(([a, b]) => { if (!c[a] && d[b]) novo[a] = d[b] });
+      if (Object.keys(novo).length) upd('clientes', c.id, novo);
+    } else render();
+    await DOC.baixar(d).catch(semPdf);
+    if (!salvo) alert('O PDF foi gerado, mas o documento não ficou salvo no painel. Verifique a conexão e as regras do Firestore.');
+  });
+
   /* ---------- entrada ---------- */
   const typing = () => document.activeElement && document.activeElement.matches('#main input, #main textarea, #main select');
   D.onAuth(u => {
     if (u) {
       const em = (u.email || '').toLowerCase(), socio = EQUIPE[em];
-      papel = socio ? 'socio' : 'vendas'; mine = papel === 'vendas'; eu = socio || 'vendas'; nome = socio ? PESSOAS[socio] : (VENDAS[em] || 'Vendas');
+      papel = socio ? 'socio' : 'vendas'; mine = typeof prefs.mine === 'boolean' ? prefs.mine : papel === 'vendas'; eu = socio || 'vendas'; nome = socio ? PESSOAS[socio] : (VENDAS[em] || 'Vendas');
       $$('.nav-btn').forEach(b => b.classList.toggle('hidden', papel === 'vendas' && !VIEWS_VENDAS.includes(b.dataset.view)));
+      $$('.nav-sec[data-socio]').forEach(s => s.classList.toggle('hidden', papel === 'vendas'));
       $('.site-btn').classList.toggle('hidden', false);
       $('#lockScreen').classList.add('hidden'); $('#app').classList.remove('hidden');
       $('#userMail').textContent = nome; $('#lockForm').reset();
-      (papel === 'vendas' ? COLS_VENDAS : COLS_TODAS).forEach(c => unsubs.push(D.listen(c, list => { data[c] = list; if (!typing()) render() },
-        () => { $('#main').innerHTML = '<p class="empty">Não foi possível carregar os dados. Confira a conexão e as regras do Firestore.</p>' }, c === 'pix' && papel === 'vendas' ? 'vendas' : undefined)));
-      go('inicio');
+      (papel === 'vendas' ? COLS_VENDAS : COLS_TODAS).forEach(c => unsubs.push(D.listen(c, list => { data[c] = list; delete semAcesso[c]; if (!typing() && !(view === 'config' && c !== 'config')) render() },
+        () => { if (c === 'documentos' || c === 'config') { semAcesso[c] = true; if (!typing()) render(); return } $('#main').innerHTML = '<p class="empty">Não foi possível carregar os dados. Confira a conexão e as regras do Firestore.</p>' }, c === 'pix' && papel === 'vendas' ? 'vendas' : undefined)));
+      go(prefs.inicio === 'inicio' ? 'inicio' : $(`.nav-btn[data-view="${prefs.view}"]`) ? prefs.view : 'inicio');
     } else {
-      unsubs.forEach(f => f()); unsubs = []; data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [] };
-      $('#app').classList.add('hidden'); $('#lockScreen').classList.remove('hidden');
+      unsubs.forEach(f => f()); unsubs = []; data = { leads: [], clientes: [], projetos: [], portfolio: [], financeiro: [], agenda: [], feedbacks: [], servicos: [], mensagens: [], vendas: [], pix: [], documentos: [], config: [] };
+      dv = null; $('#main').innerHTML = ''; $('#app').classList.add('hidden'); $('#lockScreen').classList.remove('hidden'); mostraLogin();
     }
   });
 })();

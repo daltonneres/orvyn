@@ -1,5 +1,5 @@
 /* Camada de dados do painel: Firebase Auth (login) + Firestore (leads, projetos, financeiro, agenda).
-   API: ready, onAuth(cb), signIn(email,senha), reset(email), signOut(),
+   API: ready, onAuth(cb), signIn(email,senha,lembrar), reset(email), signOut(),
         listen(colecao, cb, erroCb) → função que para de ouvir, add(colecao, dados), update(colecao, id, dados), remove(colecao, id) */
 (() => {
   const cfg = window.FIREBASE_CONFIG;
@@ -18,7 +18,8 @@
   window.PAINEL_DADOS = {
     ready: true,
     onAuth: cb => auth.onAuthStateChanged(u => cb(u ? { email: u.email } : null)),
-    signIn: (email, senha) => auth.signInWithEmailAndPassword(email, senha).catch(fail),
+    /* lembrar = continua conectado neste aparelho; senão, só até fechar o navegador */
+    signIn: (email, senha, lembrar = true) => auth.setPersistence(lembrar ? 'local' : 'session').then(() => auth.signInWithEmailAndPassword(email, senha)).catch(fail),
     reset: email => auth.sendPasswordResetEmail(email).catch(fail),
     signOut: () => auth.signOut(),
     listen: (c, cb, errCb, onlyId) => onlyId ? col(c).doc(onlyId).onSnapshot(
@@ -34,6 +35,12 @@
       if (!s.exists || s.data().tipo !== 'livre') throw new Error('ocupado');
       t.update(ref, d);
     }),
+    /* grava tudo junto ou nada: ['add', colecao, dados] ou ['update', colecao, id, dados] */
+    lote: ops => {
+      const b = db.batch();
+      ops.forEach(([op, c, x, y]) => op === 'add' ? b.set(col(c).doc(), { ...x, criado: firebase.firestore.FieldValue.serverTimestamp() }) : b.update(col(c).doc(x), y));
+      return b.commit();
+    },
     remove: (c, id) => col(c).doc(id).delete()
   };
 })();

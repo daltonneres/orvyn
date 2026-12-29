@@ -17,14 +17,16 @@
 <body>
 
 <!-- LOGIN -->
-<div id="lockScreen" class="lock-screen">
+<div id="lockScreen" class="lock-screen verificando">
   <div class="lock-card">
     <img class="lock-logo" src="favicon.svg" alt="Orvyn">
     <h1 class="lock-title">Painel Orvyn</h1>
+    <p class="lock-wait" role="status">Abrindo o painel…</p>
     <p class="lock-sub">Entre com o e-mail e a senha da equipe.</p>
     <form id="lockForm">
-      <input type="email" id="lockEmail" class="input" placeholder="E-mail" autocomplete="email" required>
-      <input type="password" id="lockPassword" class="input" placeholder="Senha" autocomplete="current-password" required>
+      <input type="email" id="lockEmail" class="input" placeholder="E-mail" autocomplete="username" aria-label="E-mail" required>
+      <input type="password" id="lockPassword" class="input" placeholder="Senha" autocomplete="current-password" aria-label="Senha" required>
+      <label class="check"><input type="checkbox" id="lockLembrar" checked> Continuar conectado neste aparelho</label>
       <button type="submit" class="btn btn-primary btn-block" id="lockSubmit">Entrar</button>
     </form>
     <button type="button" class="lock-link" id="lockForgot">Esqueci minha senha</button>
@@ -47,17 +49,23 @@
     <div class="sidebar-menu" id="sidebarMenu">
       <nav class="nav">
         <button class="nav-btn active" data-view="inicio"><span class="ico">🏠</span>Início</button>
+        <span class="nav-sec">Atendimento</span>
         <button class="nav-btn" data-view="leads"><span class="ico">📥</span>Leads <span class="count hidden" id="newCount">0</span></button>
         <button class="nav-btn" data-view="clientes"><span class="ico">👥</span>Clientes</button>
         <button class="nav-btn" data-view="servicos"><span class="ico">🧾</span>Serviços</button>
         <button class="nav-btn" data-view="mensagens"><span class="ico">💬</span>Mensagens</button>
+        <button class="nav-btn" data-view="agenda"><span class="ico">📅</span>Agenda</button>
+        <span class="nav-sec" data-socio>Trabalho</span>
         <button class="nav-btn" data-view="projetos"><span class="ico">🗂️</span>Projetos</button>
         <button class="nav-btn" data-view="portfolio"><span class="ico">🖼️</span>Portfólio</button>
         <button class="nav-btn" data-view="feedbacks"><span class="ico">⭐</span>Feedbacks</button>
+        <span class="nav-sec">Dinheiro e papelada</span>
+        <button class="nav-btn" data-view="documentos"><span class="ico">📄</span>Documentos</button>
         <button class="nav-btn" data-view="financeiro"><span class="ico">💰</span>Financeiro</button>
-        <button class="nav-btn" data-view="agenda"><span class="ico">📅</span>Agenda</button>
         <button class="nav-btn" data-view="comissoes"><span class="ico">💼</span>Comissões</button>
         <button class="nav-btn" data-view="pix"><span class="ico">🏦</span>Pix</button>
+        <span class="nav-sec">Ajustes</span>
+        <button class="nav-btn" data-view="config"><span class="ico">⚙️</span>Configurações</button>
       </nav>
       <a class="site-btn" href="/" target="_blank" rel="noopener"><span aria-hidden="true">↗</span> Ver o site</a>
       <button class="btn-logout" id="btnLogout">Sair</button>
@@ -71,6 +79,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="painel-dados.js"></script>
+<script src="painel-docs.js"></script>
 <script src="painel.js"></script>
 </body>
 </html>

@@ -145,11 +145,17 @@ details p{margin-top:12px;color:var(--mut);max-width:62ch}
 .end h2 em{font-style:normal;color:var(--lime)}
 .end p{max-width:50ch;margin:0 auto 32px;color:var(--soft)}
 .end .btn{margin:4px 6px}
-footer{background:var(--ink);color:#b9b1d6;text-align:center;font-size:14px;padding:0 0 28px}
-footer{padding-top:8px}
-footer p a{margin-left:10px;color:var(--lilac)}
-.social{display:flex;justify-content:center;gap:14px;margin:0 auto 28px}
-.social a{width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:var(--lilac);box-shadow:inset 0 0 0 1px rgba(167,139,250,.55);clip-path:polygon(0 0,100% 0,100% 72%,72% 100%,0 100%);transition:background .2s,color .2s}
+footer{background:var(--ink);color:#b9b1d6;font-size:15px;padding:64px 0 28px}
+.ft{display:grid;grid-template-columns:1.6fr 1fr 1.1fr 1.3fr;gap:40px}
+.ft-marca img{display:block;height:40px;width:auto}
+.ft-marca p{margin:20px 0;max-width:34ch}
+.ft h2{font:500 16px/1.4 Inter,system-ui,sans-serif;text-transform:none;color:var(--paper);margin:0 0 12px;max-width:none}
+.ft ul{list-style:none;padding:0}
+.ft li a{display:inline-block;padding:5px 0;text-decoration:none}
+.ft li a:hover{color:var(--lime)}
+.ft-fim{margin-top:48px;padding-top:24px;border-top:1px solid rgba(167,139,250,.25);font-size:14px;text-align:center}
+.social{display:flex;gap:12px}
+.social a{width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:var(--lilac);box-shadow:inset 0 0 0 1px rgba(167,139,250,.55);clip-path:polygon(0 0,100% 0,100% 72%,72% 100%,0 100%);transition:background .2s,color .2s}
 .social svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .social a:hover,.social a:focus-visible{background:var(--lime);color:var(--ink)}
 
@@ -217,3 +223,29 @@ dialog .btn.x{padding:13px 20px;font-size:13px}
 .fb audio{display:block;width:100%;margin:0 0 14px}
 .fb figure p{margin:0 0 14px;font-size:15px}.fb figure p a{color:var(--accent-tx)}
 
+
+
+/* Páginas legais */
+.nota a{color:var(--accent-tx)}
+.leg-topo{background:var(--ink);color:var(--paper);padding:64px 0 56px}
+.leg-topo h1{font-size:clamp(26px,4.6vw,46px);overflow-wrap:break-word}
+.leg-topo p{margin-top:16px;max-width:56ch;color:var(--soft);font-size:18px}
+.leg-corpo{display:grid;grid-template-columns:230px minmax(0,1fr);gap:64px;padding-top:56px;padding-bottom:96px;align-items:start}
+.leg-corpo aside{position:sticky;top:calc(var(--nav-h) + 32px)}
+.leg-corpo aside ul{list-style:none;padding:0}
+.leg-corpo aside a{display:block;padding:8px 0;font-size:15px;color:var(--mut);text-decoration:none}
+.leg-corpo aside a:hover,.leg-corpo aside a[aria-current]{color:var(--accent-tx)}
+.leg-corpo aside a[aria-current]{font-weight:500}
+.leg-corpo article{max-width:68ch}
+.leg-corpo h2{font-size:19px;line-height:1.3;margin:40px 0 12px;max-width:none}
+.leg-corpo article p+p,.leg-corpo article ul+p{margin-top:12px}
+.leg-corpo article ul{padding-left:20px}
+.leg-corpo article li{margin-bottom:8px}
+.leg-corpo article a{color:var(--accent-tx)}
+.leg-data{font-size:14px;color:var(--mut)}
+@media(max-width:860px){
+  .ft{grid-template-columns:1fr 1fr;gap:36px 24px}.ft-marca{grid-column:1/-1}
+  .leg-corpo{grid-template-columns:minmax(0,1fr);gap:40px;padding-top:36px;padding-bottom:64px}
+  .leg-corpo aside{position:static;order:2;border-top:1px solid var(--line);padding-top:24px}
+}
+@media(max-width:860px){footer{padding-bottom:88px}}
