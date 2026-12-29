@@ -1,5 +1,5 @@
 /* Camada de dados do painel: Firebase Auth (login) + Firestore (leads, projetos, financeiro, agenda).
-   API: ready, onAuth(cb), signIn(email,senha), reset(email), signOut(),
+   API: ready, onAuth(cb), signIn(email,senha,lembrar), reset(email), signOut(),
         listen(colecao, cb, erroCb) → função que para de ouvir, add(colecao, dados), update(colecao, id, dados), remove(colecao, id) */
 (() => {
   const cfg = window.FIREBASE_CONFIG;
@@ -18,7 +18,8 @@
   window.PAINEL_DADOS = {
     ready: true,
     onAuth: cb => auth.onAuthStateChanged(u => cb(u ? { email: u.email } : null)),
-    signIn: (email, senha) => auth.signInWithEmailAndPassword(email, senha).catch(fail),
+    /* lembrar = continua conectado neste aparelho; senão, só até fechar o navegador */
+    signIn: (email, senha, lembrar = true) => auth.setPersistence(lembrar ? 'local' : 'session').then(() => auth.signInWithEmailAndPassword(email, senha)).catch(fail),
     reset: email => auth.sendPasswordResetEmail(email).catch(fail),
     signOut: () => auth.signOut(),
     listen: (c, cb, errCb, onlyId) => onlyId ? col(c).doc(onlyId).onSnapshot(
@@ -34,6 +35,37 @@
       if (!s.exists || s.data().tipo !== 'livre') throw new Error('ocupado');
       t.update(ref, d);
     }),
+    novoId: c => col(c).doc().id,
+    /* mensalidade: o id é fixo por cliente e mês, então dois aparelhos abertos juntos não criam cobrança repetida */
+    criarMensal: (id, d, cliente, mes, auto) => db.runTransaction(async t => {
+      const doc = col('documentos').doc(id), cli = col('clientesDados').doc(cliente), [s, c] = [await t.get(doc), await t.get(cli)], ult = (c.exists && c.data().ultMens) || '';
+      if (s.exists || (auto && ult >= mes)) return false;
+      t.set(doc, { ...d, criado: firebase.firestore.FieldValue.serverTimestamp() });
+      if (mes > ult) t.set(cli, { ultMens: mes }, { merge: true });
+      return true;
+    }),
+    /* conta fixa: um lançamento por conta e mês, mesmo com dois aparelhos abertos; o que foi excluído não volta sozinho */
+    criarConta: (id, d, conta, mes) => db.runTransaction(async t => {
+      const fin = col('financeiro').doc(id), ref = col('config').doc(conta), [f, c] = [await t.get(fin), await t.get(ref)];
+      if (f.exists || !c.exists || (c.data().ult || '') >= mes) return false;
+      t.set(fin, { ...d, criado: firebase.firestore.FieldValue.serverTimestamp() });
+      t.set(ref, { ult: mes }, { merge: true });
+      return true;
+    }),
+    /* grava tudo junto ou nada: add(col, dados) · novo(col, id, dados) · set(col, id, dados) · update(col, id, dados) · limpa(col, id, campos) · remove(col, id) · volta(col, id, dados) recupera da cópia de segurança com a data original */
+    lote: ops => {
+      const b = db.batch(), F = firebase.firestore.FieldValue, faz = {
+        add: (c, d) => b.set(col(c).doc(), { ...d, criado: F.serverTimestamp() }),
+        novo: (c, id, d) => b.set(col(c).doc(id), { ...d, criado: F.serverTimestamp() }),
+        set: (c, id, d) => b.set(col(c).doc(id), d, { merge: true }),
+        update: (c, id, d) => b.update(col(c).doc(id), d),
+        limpa: (c, id, ks) => b.update(col(c).doc(id), Object.fromEntries(ks.map(k => [k, F.delete()]))),
+        volta: (c, id, d) => b.set(col(c).doc(id), { ...d, criado: typeof d.criado === 'number' ? firebase.firestore.Timestamp.fromMillis(d.criado) : F.serverTimestamp() }),
+        remove: (c, id) => b.delete(col(c).doc(id))
+      };
+      ops.forEach(([op, ...a]) => faz[op](...a));
+      return b.commit();
+    },
     remove: (c, id) => col(c).doc(id).delete()
   };
 })();
