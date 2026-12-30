@@ -15,6 +15,7 @@ service cloud.firestore {
         && request.auth.token.email in ['acesso.maria17@gmail.com'];
     }
     function interno() { return equipe() || vendas(); }
+    function meuAniversario() { return ['vendas_nome', 'vendas_nasc', 'vendas_tel']; }
 
     match /leads/{id} {
       // Pedido vindo do site (sem login)
@@ -36,6 +37,19 @@ service cloud.firestore {
       allow update: if interno()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','meet'])
         && request.resource.data.status in ['novo','contatado','agendado','concluido','perdido'];
+    }
+
+    // Ficha de contratação: o cliente só envia; apenas os sócios leem e apagam.
+    match /fichas/{id} {
+      function txt(k) { return !(k in request.resource.data) || (request.resource.data[k] is string && request.resource.data[k].size() <= 200); }
+      allow create: if request.resource.data.keys().hasOnly(['nome', 'cpf', 'nascimento', 'tel', 'email', 'cargo', 'razao', 'cnpj', 'endereco', 'cidade', 'cep', 'emergNome', 'emergTel', 'emergParentesco', 'criado'])
+        && request.resource.data.keys().hasAll(['nome','tel','criado'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 0
+        && request.resource.data.tel is string && request.resource.data.tel.size() >= 8
+        && txt('nome') && txt('cpf') && txt('nascimento') && txt('tel') && txt('email') && txt('cargo') && txt('razao') && txt('cnpj') && txt('endereco') && txt('cidade') && txt('cep') && txt('emergNome') && txt('emergTel') && txt('emergParentesco')
+        && request.resource.data.criado == request.time;
+      allow read: if interno();
+      allow delete: if equipe();
     }
 
     match /clientes/{id} {
@@ -85,7 +99,15 @@ service cloud.firestore {
 
     // Contratos, termos, cobranças e recibos, e os dados dos sócios e da Orvyn (CPF, endereço): só os sócios.
     match /documentos/{id} { allow read, write: if equipe(); }
-    match /config/{id}     { allow read, write: if equipe(); }
+    match /config/{id} {
+      allow read, write: if equipe();
+      // Vendas: lê as mensagens prontas, anota propostas e cadastra o próprio aniversário.
+      allow read: if vendas() && id in ['mensagens', 'propostas', 'aniversarios'];
+      allow create: if vendas() && ((id == 'propostas' && request.resource.data.keys().hasOnly(['itens']))
+        || (id == 'aniversarios' && request.resource.data.keys().hasOnly(meuAniversario())));
+      allow update: if vendas() && ((id == 'propostas' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itens']))
+        || (id == 'aniversarios' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(meuAniversario())));
+    }
     // Dados completos do cliente (CPF, endereço, nascimento, plano) e tickets: só os sócios. A Maria vê só nome, WhatsApp e descrição em /clientes.
     match /clientesDados/{id} { allow read, write: if equipe(); }
     match /tickets/{id}       { allow read, write: if equipe(); }

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Orvyn | Dados para contratação</title>
+<style>body{margin:0;background:#14101f;color:#e8e5f0;font:16px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:24px}img{width:220px}label{display:block;margin:14px 0}input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px;border-radius:8px;border:1px solid #4a4263;background:#1f1a2e;color:inherit;font:inherit}button{width:100%;padding:14px;border:0;border-radius:8px;background:#b7ff44;color:#14101f;font:bold 16px system-ui}a{color:#a78bfa}</style></head>
+<body><main><img src="logo-slogan.svg" alt="Orvyn"><h1>Dados para contratação</h1><form id="ficha">
+<label>Seu nome completo *<input name="nome" type="text" maxlength="200" required></label>
+<label>CPF *<input name="cpf" type="text" maxlength="200" required></label>
+<label>Data de nascimento<input name="nascimento" type="date" maxlength="200"></label>
+<label>WhatsApp com DDD *<input name="tel" type="tel" maxlength="200" required></label>
+<label>E-mail *<input name="email" type="email" maxlength="200" required></label>
+<label>Cargo ou função (se for empresa)<input name="cargo" type="text" maxlength="200"></label>
+<label>Razão social ou nome da instituição<input name="razao" type="text" maxlength="200"></label>
+<label>CNPJ<input name="cnpj" type="text" maxlength="200"></label>
+<label>Endereço completo *<input name="endereco" type="text" maxlength="200" required></label>
+<label>Cidade/UF *<input name="cidade" type="text" maxlength="200" required></label>
+<label>CEP<input name="cep" type="text" maxlength="200"></label>
+<label>Contato de emergência: nome<input name="emergNome" type="text" maxlength="200"></label>
+<label>Contato de emergência: telefone<input name="emergTel" type="tel" maxlength="200"></label>
+<label>Parentesco ou relação<input name="emergParentesco" type="text" maxlength="200"></label>
+<label><input type="checkbox" required> Autorizo o uso destes dados para o contrato, conforme a <a href="privacidade.html" target="_blank">política de privacidade</a>.</label>
+<button type="submit">Enviar</button><p id="status" role="status"></p></form></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+document.getElementById('ficha').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, b = f.querySelector('button'), st = document.getElementById('status'); b.disabled = true; st.textContent = 'Enviando...';
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+    await firebase.firestore().collection('fichas').add({ ...Object.fromEntries(new FormData(f)), criado: firebase.firestore.FieldValue.serverTimestamp() });
+    f.textContent = 'Recebemos os seus dados. Obrigado!';
+  } catch (err) { console.error(err); b.disabled = false; st.textContent = 'Não foi possível enviar. Tente de novo ou fale com a gente pelo WhatsApp.' }
+});
+</script></body></html>
