@@ -502,7 +502,7 @@
       eu: ['Meus dados', 'Aparecem nos documentos que você assina', () => cfgForm(eu, 'Meus dados', 'Aparecem nos documentos que você assina.', SOCIO)],
       socio: [`Dados de ${PESSOAS[outro]}`, 'Para os contratos assinados pelos dois', () => cfgForm(outro, `Dados de ${PESSOAS[outro]}`, 'Necessários para os contratos assinados pelos dois.', SOCIO)],
       repasse: ['Repasses', 'Dia de pagar os sócios e a Maria', () => cfgForm('repasse', 'Repasse aos sócios e à Maria', 'Ligado: o lucro e a comissão de cada mês são pagos juntos no mês seguinte, no dia escolhido. O Início lembra vocês.', [['ativo', 'Pagar em dia fixo', 'opcao', 'nao'], ['dia', 'Dia do mês (1 a 28)', 'numero', '10']])],
-      aniv: ['Aniversários da equipe', 'Data e WhatsApp de cada um', formAniv],
+      aniv: ['Aniversários da equipe', 'Data, WhatsApp e foto de cada um', formAniv],
     copia: ['Cópia de segurança', 'Baixar tudo o que está no painel', () => `<section class="painel-form"><h2>Cópia de segurança</h2><p>Baixa um arquivo com tudo o que está no painel. Ele tem CPF, endereço e contratos dos clientes: guarde em um lugar só de vocês e não envie por mensagem.</p><div id="bkpArea">${bkpHtml()}</div></section>`]
     };
     const s = secs[cfgSec];
@@ -512,10 +512,10 @@
   };
   /* ---------- aniversários ---------- */
   const TIME = { dalton: 'Dalton', guilherme: 'Guilherme', vendas: 'Vendas' };
-  const formAniv = () => { const x = cfgDe('aniversarios'); return `<form class="painel-form" data-aniv><h2>${papel === 'vendas' ? 'Meu aniversário' : 'Aniversários da equipe'}</h2><p>O Início avisa 7 dias antes.</p><div class="campos">${Object.entries(TIME).filter(([k]) => papel !== 'vendas' || k === 'vendas').map(([k, n]) => `<h3>${n}</h3>${campo(k + '_nome', 'Nome no cartão', '', x[k + '_nome'] || (k === 'vendas' ? 'Maria' : n))}${campo(k + '_nasc', 'Data de nascimento', 'data', x[k + '_nasc'] || '')}${campo(k + '_tel', 'WhatsApp com DDD', 'tel', x[k + '_tel'] || '')}`).join('')}</div><div class="lead-ctl"><button class="btn btn-primary" type="submit">Salvar</button></div></form>` };
+  const formAniv = () => { const x = cfgDe('aniversarios'); return `<form class="painel-form" data-aniv><h2>${papel === 'vendas' ? 'Meu aniversário' : 'Aniversários da equipe'}</h2><p>O Início avisa 7 dias antes.</p><div class="campos">${Object.entries(TIME).filter(([k]) => papel !== 'vendas' || k === 'vendas').map(([k, n]) => `<h3>${n}</h3>${campo(k + '_nome', 'Nome no cartão', '', x[k + '_nome'] || (k === 'vendas' ? 'Maria' : n))}${campo(k + '_nasc', 'Data de nascimento', 'data', x[k + '_nasc'] || '')}${campo(k + '_tel', 'WhatsApp com DDD', 'tel', x[k + '_tel'] || '')}<label class="campo">Foto${x[k + '_foto'] ? ' (já cadastrada)' : ''}<input class="input" type="file" accept="image/*" name="${k}_foto"></label>`).join('')}</div><div class="lead-ctl"><button class="btn btn-primary" type="submit">Salvar</button></div></form>` };
   const diasAte = nasc => { const h = new Date(hoje() + 'T12:00:00Z'), [, m, d] = nasc.split('-').map(Number), em = a => new Date(Date.UTC(a, m - 1, Math.min(d, new Date(Date.UTC(a, m, 0)).getUTCDate()), 12)); let p = em(h.getUTCFullYear()); if (p < h) p = em(h.getUTCFullYear() + 1); return Math.round((p - h) / 864e5) };
   const aniversariantes = () => { const x = cfgDe('aniversarios'); return [
-    ...Object.keys(TIME).map(k => ({ id: 't:' + k, nome: x[k + '_nome'] || TIME[k], nasc: x[k + '_nasc'], tel: x[k + '_tel'], quem: 'Equipe' })),
+    ...Object.keys(TIME).map(k => ({ id: 't:' + k, nome: x[k + '_nome'] || TIME[k], nasc: x[k + '_nasc'], tel: x[k + '_tel'], foto: x[k + '_foto'], quem: 'Equipe' })),
     ...mineOf(data.clientes).filter(c => c.situacao !== 'inativo').map(c => ({ id: c.id, nome: c.tipo === 'pj' ? c.representante || c.nome : c.nome, nasc: c.nascimento, tel: c.tel, quem: 'Cliente' }))
   ].filter(p => p.nasc).map(p => ({ ...p, dias: diasAte(p.nasc) })) };
   const blocoAniv = () => { const l = aniversariantes().filter(p => p.dias <= 7).sort((a, b) => a.dias - b.dias); return l.length ? '<h2 class="sec-title">Aniversários</h2>' + l.map(p => `<article class="lead st-${p.dias ? 'agendado' : 'contatado'}"><div class="lead-top"><div><h3>${esc(p.nome)}</h3><div class="lead-meta">${p.quem} · ${p.dias ? 'em ' + p.dias + ' dia(s)' : 'é hoje'}</div></div></div>${p.dias ? '' : `<div class="lead-ctl"><button class="btn btn-primary btn-sm" type="button" data-parabens="${esc(p.id)}">Enviar parabéns</button></div>`}</article>`).join('') : '' };
@@ -523,11 +523,14 @@
   const cartao = async p => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 1080; const g = cv.getContext('2d');
     g.fillStyle = '#14101f'; g.fillRect(0, 0, 1080, 1080); g.textAlign = 'center';
-    g.drawImage(await imagem('logo-slogan.svg'), 190, 170, 700, 700 * 54.7851 / 204.575);
-    g.fillStyle = '#B7FF44'; g.font = 'bold 90px sans-serif'; g.fillText('Feliz aniversário!', 540, 540);
-    g.fillStyle = '#E8E5F0'; g.font = '60px sans-serif'; g.fillText(p.nome, 540, 650, 960);
-    g.font = '36px sans-serif';
-    (p.quem === 'Equipe' ? ['É um orgulho ter você no nosso time.', 'Que o seu novo ciclo seja cheio de conquistas!'] : ['A equipe Orvyn celebra o seu dia.', 'Muita saúde e um ano cheio de conquistas!']).forEach((t, i) => g.fillText(t, 540, 800 + i * 56, 960));
+    g.drawImage(await imagem('logo-slogan.svg'), 240, 90, 600, 600 * 54.7851 / 204.575);
+    if (p.foto) { const f = await imagem(p.foto), l = Math.min(f.width, f.height); g.save(); g.beginPath(); g.arc(540, 500, 200, 0, 7); g.clip(); g.drawImage(f, (f.width - l) / 2, (f.height - l) / 2, l, l, 340, 300, 400, 400); g.restore() }
+  const comFoto = !!p.foto;
+  const parabens = p.quem === 'Equipe' ? ['É um orgulho ter você no nosso time.', 'Que o seu novo ciclo seja cheio de conquistas!'] : ['A equipe Orvyn celebra o seu dia.', 'Muita saúde e um ano cheio de conquistas!'];
+  g.fillStyle = '#B7FF44'; g.font = 'bold 76px sans-serif'; g.fillText('Feliz aniversário!', 540, comFoto ? 790 : 560, 960);
+  g.fillStyle = '#E8E5F0'; g.font = '60px sans-serif'; g.fillText(p.nome, 540, comFoto ? 870 : 650, 960);
+  g.font = '32px sans-serif';
+  parabens.forEach((t, i) => g.fillText(t, 540, (comFoto ? 950 : 800) + i * 48, 960));
     return new Promise(ok => cv.toBlob(ok, 'image/png'));
   };
   $('#main').addEventListener('click', async e => {
@@ -546,9 +549,14 @@
     const f = e.target.closest('[data-aniv]'); if (!f) return;
     e.preventDefault(); const bt = f.querySelector('[type=submit]'), o = { ...cfgDe('aniversarios') }; delete o.id; bt.disabled = true;
     try {
-      for (const el of f.querySelectorAll('input')) o[el.name] = el.value.trim();
+      for (const el of f.querySelectorAll('input')) {
+        if (el.type !== 'file') { o[el.name] = el.value.trim(); continue }
+        if (!el.files[0]) continue;
+        const i = await imagem(URL.createObjectURL(el.files[0])), k = Math.min(1, 400 / Math.max(i.width, i.height)), cv = document.createElement('canvas');
+        cv.width = i.width * k; cv.height = i.height * k; cv.getContext('2d').drawImage(i, 0, 0, cv.width, cv.height); o[el.name] = cv.toDataURL('image/jpeg', .8);
+      }
       document.activeElement.blur(); await D.set('config', 'aniversarios', o); bt.textContent = 'Salvo ✓'; bt.disabled = false;
-    } catch (err) { console.error(err); bt.disabled = false; alert('Não foi possível salvar. Tente de novo.') }
+    } catch (err) { console.error(err); bt.disabled = false; alert('Não foi possível salvar. Confira a foto e tente de novo.') }
   });
 
   /* ---------- mensagens prontas e indicações (só sócios) ---------- */
@@ -560,7 +568,7 @@
   let msgCli = '';
   const telaModelos = () => { const x = cfgDe('mensagens'); return head('Mensagens prontas', 'Escolha o cliente, ajuste o texto e envie. {nome} vira o primeiro nome.') +
     `<div class="fgrid"><select class="input" id="msgCli" aria-label="Cliente"><option value="">Escolha o cliente</option>${mineOf(data.clientes).map(c => `<option value="${esc(c.id)}"${c.id === msgCli ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></div>` +
-    Object.entries(papel === 'vendas' ? MODELOS_MSG : { ...MODELOS_MSG, ...MODELOS_PDF }).map(([k, [t, txt]]) => `<section class="painel-form" data-modelo="${k}"><h2>${t}</h2>${k === 'dados' ? `<p>Ainda não é cliente? Preencha aqui, sem cadastrar nada.</p><div class="campos">${[['nome', 'Nome'], ['tel', 'WhatsApp com DDD']].map(([n, rot]) => `<label class="campo">${rot}<input class="input" data-novo="${n}"></label>`).join('')}</div>` : ''}<textarea class="input textarea" rows="5" aria-label="${t}">${esc(x[k === 'dados' ? 'dados_v2' : k] || txt)}</textarea><div class="lead-ctl">${MODELOS_PDF[k] ? '<small>Usado ao enviar o PDF em Documentos. Variáveis: {nome} {descricao} {valor} {competencia} {vencimento_data} {vencimento_relativo} {pagamento} {aviso_bloqueio} {rodape_automatico}</small>' : '<button class="btn btn-primary btn-sm" type="button" data-msg="zap">Enviar no WhatsApp</button>'}${papel === 'vendas' ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-msg="salvar">Salvar texto</button>'}</div></section>`).join('') };
+  Object.entries(papel === 'vendas' ? MODELOS_MSG : { ...MODELOS_MSG, ...MODELOS_PDF }).map(([k, [t, txt]]) => `<section class="painel-form" data-modelo="${k}"><h2>${t}</h2>${k === 'dados' ? `<p>Ainda não é cliente? Preencha aqui, sem cadastrar nada.</p><div class="campos">${[['nome', 'Nome'], ['tel', 'WhatsApp com DDD']].map(([n, rot]) => `<label class="campo">${rot}<input class="input" data-novo="${n}"></label>`).join('')}</div>` : ''}<textarea class="input textarea" rows="5" aria-label="${t}">${esc(x[k === 'dados' ? 'dados_v2' : k] || txt)}</textarea><div class="lead-ctl">${MODELOS_PDF[k] ? '<small>Usado ao enviar o PDF em Documentos. Variáveis: {nome} {descricao} {valor} {competencia} {vencimento_data} {vencimento_relativo} {pagamento} {aviso_bloqueio} {rodape_automatico}</small>' : '<button class="btn btn-primary btn-sm" type="button" data-msg="zap">Enviar no WhatsApp</button>'}${papel === 'vendas' ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-msg="salvar">Salvar texto</button>'}</div></section>`).join('') };
   const telaIndic = () => { const x = cfgDe('indicacoes'), pct = Number(x.pct ?? 10) || 0, l = mineOf(data.clientes).filter(c => c.indicadoPor);
     return head('Indicações', 'Vem do campo "Indicado por" no cadastro do cliente.') +
     `<div class="fgrid"><label class="campo">Desconto para quem foi indicado (%)<input class="input" type="number" min="0" max="100" id="pctIndic" value="${pct}"></label></div>` +
@@ -588,7 +596,7 @@
 
   /* ---------- fichas enviadas pelo formulário do site ---------- */
   const telaFichas = () => head('Fichas recebidas', 'Dados enviados pelo formulário. Crie o cliente, confira, salve e depois exclua a ficha.') +
-    ((data.fichas || []).map(x => `<article class="lead st-novo"><div class="lead-top"><div><h3>${esc(x.razao || x.nome)}</h3><div class="lead-meta">${esc([x.nome, x.tel, x.email, x.cidade].filter(Boolean).join(' · '))}</div></div></div><p>${esc([x.razao && 'Empresa: ' + x.razao, x.cnpj && 'CNPJ ' + x.cnpj, x.cpf && 'CPF ' + x.cpf, x.endereco, x.emergNome && 'Emergência: ' + [x.emergNome, x.emergParentesco, x.emergTel].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</p><div class="lead-ctl${papel === 'vendas' ? ' hidden' : ''}"><button class="btn btn-primary btn-sm" type="button" data-ficha="${esc(x.id)}">Criar cliente</button><button class="btn btn-ghost btn-sm" type="button" data-ficha="${esc(x.id)}" data-excluir>Excluir ficha</button></div></article>`).join('') || empty('Nenhuma ficha recebida.'));
+  ((data.fichas || []).map(x => `<article class="lead st-novo"><div class="lead-top"><div><h3>${esc(x.razao || x.nome)}</h3><div class="lead-meta">${esc([x.nome, x.tel, x.email, x.cidade].filter(Boolean).join(' · '))}</div></div></div><p>${esc([x.razao && 'Empresa: ' + x.razao, x.cnpj && 'CNPJ ' + x.cnpj, x.cpf && 'CPF ' + x.cpf, x.endereco, x.emergNome && 'Emergência: ' + [x.emergNome, x.emergParentesco, x.emergTel].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</p><div class="lead-ctl${papel === 'vendas' ? ' hidden' : ''}"><button class="btn btn-primary btn-sm" type="button" data-ficha="${esc(x.id)}">Criar cliente</button><button class="btn btn-ghost btn-sm" type="button" data-ficha="${esc(x.id)}" data-excluir>Excluir ficha</button></div></article>`).join('') || empty('Nenhuma ficha recebida.'));
   $('#main').addEventListener('click', e => {
     const b = e.target.closest('[data-ficha]'), x = b && (data.fichas || []).find(i => i.id === b.dataset.ficha); if (!x) return;
     if ('excluir' in b.dataset) return confirm(`Excluir a ficha de ${x.nome}?`) && D.remove('fichas', x.id).catch(semRegra);
@@ -610,7 +618,7 @@
   const FILTROS = { todas: ['Todas', () => true], emitido: ['Falta enviar', p => p.status === 'emitido'], enviado: ['Aguardando retorno', p => p.status === 'enviado'], sem: ['Sem retorno (3 dias ou mais)', semRetorno], aprovada: ['Aprovadas', p => p.status === 'aprovada'], recusada: ['Recusadas', p => p.status === 'recusada'] };
   const cardsProp = () => listaProp().filter(FILTROS[fProp][1]).filter(p => String(p.nome).toLowerCase().includes(bProp.toLowerCase())).map(p => `<article class="lead st-${semRetorno(p) ? 'perdido' : p.status === 'aprovada' ? 'agendado' : 'novo'}"><div class="lead-top"><div><h3>${esc(p.nome)}</h3><div class="lead-meta">${esc([p.obs, SIT[p.status], p.status === 'enviado' && 'enviada em ' + fmtD(p.desde)].filter(Boolean).join(' · '))}</div></div></div><div class="lead-ctl"><select class="input sel" data-prop="${esc(p.id)}" aria-label="Situação">${opts(SIT, p.status)}</select>${p.status === 'enviado' && digits(p.tel || '').length >= 10 ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc(wa(phone(p.tel), `Olá, ${String(p.nome).split(' ')[0]}! Aqui é da Orvyn. Conseguiu ver a nossa proposta? Fico à disposição para tirar dúvidas.`))}">Cobrar retorno</a>` : ''}${p.doc ? '<button class="btn btn-ghost btn-sm" type="button" data-go="documentos">Ver em Documentos</button>' : `<button class="btn btn-ghost btn-sm" type="button" data-prop-del="${esc(p.id)}">Excluir</button>`}</div></article>`).join('') || empty('Nenhuma proposta aqui.');
   const telaPropostas = () => head('Propostas', 'Quem falta receber, quem ainda não respondeu e o que foi fechado.') +
-    `<form class="painel-form" data-prop-novo><h2>Nova proposta</h2><div class="campos">${campo('nome', 'Nome de quem vai receber *', '', '')}${campo('tel', 'WhatsApp com DDD', 'tel', '')}${campo('projeto', 'Projeto', 'opcao', '', { '': 'Escolha o serviço', ...Object.fromEntries((data.servicos.length ? data.servicos : SERV_PADRAO).map(x => [x.nome, x.nome])), Outro: 'Outro' })}${campo('detalhe', 'Observação (opcional)', '', '')}</div><div class="lead-ctl"><button class="btn btn-primary" type="submit">Adicionar à lista</button>${papel === 'vendas' ? '' : '<button class="btn btn-ghost" type="button" data-go="documentos">Gerar PDF da proposta</button>'}</div></form>` +
+  `<form class="painel-form" data-prop-novo><h2>Nova proposta</h2><div class="campos">${campo('nome', 'Nome de quem vai receber *', '', '')}${campo('tel', 'WhatsApp com DDD', 'tel', '')}${campo('projeto', 'Projeto', 'opcao', '', { '': 'Escolha o serviço', ...Object.fromEntries((data.servicos.length ? data.servicos : SERV_PADRAO).map(x => [x.nome, x.nome])), Outro: 'Outro' })}${campo('detalhe', 'Observação (opcional)', '', '')}</div><div class="lead-ctl"><button class="btn btn-primary" type="submit">Adicionar à lista</button>${papel === 'vendas' ? '' : '<button class="btn btn-ghost" type="button" data-go="documentos">Gerar PDF da proposta</button>'}</div></form>` +
     `<div class="chips">${Object.entries(FILTROS).map(([k, [t, f]]) => `<button class="chip${k === fProp ? ' on' : ''}" type="button" data-fprop="${k}">${t} (${listaProp().filter(f).length})</button>`).join('')}</div><div class="fgrid"><input class="input" type="search" id="bProp" placeholder="Buscar por nome" aria-label="Buscar por nome" value="${esc(bProp)}"></div><div id="listaProp">${cardsProp()}</div>`;
   $('#main').addEventListener('input', e => { if (e.target.id === 'bProp') { bProp = e.target.value; $('#listaProp').innerHTML = cardsProp() } });
   $('#main').addEventListener('click', async e => {
