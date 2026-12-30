@@ -6,6 +6,8 @@
   const LINHA = '______________________________';
   const ou = (v, alt = LINHA) => String(v ?? '').trim() || alt;
   const num = v => Number(String(v ?? '').replace(',', '.')) || 0;
+  /* aceita 300, 1.500, 1.500,00 e R$ 1.500 */
+  const precoBR = v => { const t = String(v || '').replace(/R\$|\s/g, ''); return num(t.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t) };
   const brl = n => num(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' ');
   const dataBR = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : '____/____/______' };
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -70,10 +72,50 @@
   const FORMAS = { Pix: 'Pix', Dinheiro: 'Dinheiro', Cartão: 'Cartão', Boleto: 'Boleto' }, TODAS = 'Pix, dinheiro, cartão ou boleto';
   const forma = d => d.pagamento || 'Pix';
   /* taxa da maquininha: só no cartão, somada ao valor */
-  const taxaDe = d => forma(d) === 'Cartão' ? Math.round(num(d.valor) * num(d.taxa)) / 100 : 0;
+  const taxaDe = d => {
+    const t = d.tx, v = num(d.valor), pct = Math.round(v * num(d.taxa)) / 100;
+    if (!t) return forma(d) === 'Cartão' ? pct : 0; /* cobrança antiga */
+    if (forma(d) === 'Cartão') return t.repCartao === 'sim' && v ? Math.round((pct + num(t.credFix)) * 100) / 100 : 0;
+    return forma(d) === 'Boleto' && t.repBoleto === 'sim' && v ? num(t.boleto) : 0;
+  };
+  /* tabela padrão do Asaas; o painel pode sobrescrever em Configurações */
+  const ASAAS = { boleto: 1.99, debPct: 1.89, debFix: 0.35, cred1: 2.99, cred6: 3.49, cred12: 3.99, cred21: 4.29, credFix: 0.49, repCartao: 'sim', repBoleto: 'sim' };
+  /* multa e juros de uma cobrança em aberto e vencida, contados até hoje */
+  const encargos = (d, hojeISO) => {
+    const h = hojeISO || new Date().toLocaleDateString('sv-SE'), a = { ...PADROES, ...((d.ctx || {}).agencia || {}) };
+    const dias = d.status === 'aberta' && d.vencimento && d.vencimento < h ? Math.round((new Date(h) - new Date(d.vencimento)) / 864e5) : 0;
+    const base = totalDe(d), multa = dias ? Math.round(base * num(a.multa)) / 100 : 0, juros = dias ? Math.round(base * num(a.juros) * dias / 30) / 100 : 0;
+    return { dias, multa, juros, total: Math.round((base + multa + juros) * 100) / 100 };
+  };
+  /* quanto o cliente paga em cada forma, já com as taxas repassadas */
+  const tabelaValores = (t, unico, mens) => {
+    const com = (v, rep, fixo, pct) => Math.round((rep === 'sim' ? v + fixo + v * pct / 100 : v) * 100) / 100;
+    const linha = (nome, rep, fixo, pct, n) => [nome, unico ? brl(com(unico, rep, fixo, pct)) + (n ? ` (${n}x de ${brl(com(unico, rep, fixo, pct) / n)})` : '') : '-', mens && !n ? brl(com(mens, rep, fixo, pct)) : '-'];
+    return { cols: [['Forma de pagamento', 66], ['Valor único', 64], ['Por mês', 40]], rows: [
+      linha('Pix na chave ou dinheiro', 'nao', 0, 0), linha('Boleto', t.repBoleto, t.boleto, 0), linha('Cartão de débito', t.repCartao, t.debFix, t.debPct), linha('Crédito à vista', t.repCartao, t.credFix, t.cred1),
+      ...(unico ? [linha('Crédito em 6x', t.repCartao, t.credFix, t.cred6, 6), linha('Crédito em 12x', t.repCartao, t.credFix, t.cred12, 12), linha('Crédito em 21x (Visa e Mastercard)', t.repCartao, t.credFix, t.cred21, 21)] : [])] };
+  };
+  const fraseMensal = (d, mens) => {
+    const f = d.pagMensal, t = (d.ctx || {}).taxas; if (!f || !mens) return '';
+    const v = t ? totalDe({ pagamento: f, valor: mens, taxa: t.cred1, tx: t }) : mens;
+    return `A mensalidade será paga por ${f === 'Cartão' ? 'cartão de crédito' : f.toLowerCase()}${v > mens ? `, com a taxa dessa forma: ${brl(v)} em vez de ${brl(mens)} por mês` : ', sem acréscimo'}. A contratação e a mensalidade podem usar formas diferentes.`;
+  };
+  const pc = n => String(n).replace('.', ',') + '%';
+  const clausulaTaxas = (t, parte) => ['Taxas de pagamento', [
+    `Os pagamentos por boleto, cartão ou link de pagamento são processados pelo Asaas. No link de pagamento, vale a taxa da forma escolhida. Na data deste documento, as taxas são:`,
+    { tab: { cols: [['Forma de pagamento', 60], ['Taxa', 50], ['Quem paga', 60]], rows: [
+      ['Pix direto na chave da ORVYN', 'Sem acréscimo', '-'],
+      ['Boleto', `${brl(t.boleto)} por boleto pago`, t.repBoleto === 'sim' ? parte : 'ORVYN'],
+      ...[['Cartão de débito', t.debFix, t.debPct], ['Crédito à vista', t.credFix, t.cred1], ['Crédito de 2 a 6 parcelas', t.credFix, t.cred6], ['Crédito de 7 a 12 parcelas', t.credFix, t.cred12], ['Crédito de 13 a 21 parcelas (Visa e Mastercard)', t.credFix, t.cred21]].map(([n, f, p]) => [n, `${brl(f)} + ${pc(p)}`, t.repCartao === 'sim' ? parte : 'ORVYN'])] } },
+    `Não há taxa para emitir boleto ou cobrança: a taxa só existe quando o pagamento é feito. A diferença de valor conforme a forma de pagamento é informada antes, nos termos da Lei nº 13.455/2017, e há sempre a opção de Pix sem acréscimo.`,
+    `Quando a taxa for do ${parte}, ela é somada ao valor de cada pagamento, e a ORVYN informa o total antes da cobrança. O Asaas pode reajustar as taxas; vale a vigente na data do pagamento.`]];
   const totalDe = d => num(d.valor) + taxaDe(d);
   /* desconto para quem paga a mensalidade adiantada: [plano, meses, desconto %] */
   const PLANOS = [['Mensal', 1, 0], ['Trimestral', 3, 2], ['Semestral', 6, 4], ['Anual', 12, 8]];
+  /* documento antigo não tem d.planos: continua com a tabela de antes */
+  const planosDe = d => d.planos ? d.planos.map(p => [p.n, p.m, p.dc]) : PLANOS;
+  const precoPlano = ([, m, dc], mens) => m > 1 ? `${brl(mens * m * (1 - dc / 100))}, de uma vez, no início do período` : `${brl(mens)} por mês`;
+  const linhasPlanos = (l, mens, escolhido) => l.map(p => [p[0] === escolhido ? `${p[0]} (ESCOLHIDO)` : p[0], p[1] + (p[1] > 1 ? ' meses' : ' mês'), p[2] ? p[2] + '%' : 'Sem desconto', precoPlano(p, mens)]);
   const SIM = { sim: 'Sim', nao: 'Não' };
   /* proposta: soma dos serviços, com o desconto só na parte única */
   const totProp = d => {
@@ -82,16 +124,16 @@
   };
   const TIPOS = {
     proposta: { nome: 'Proposta comercial', sigla: 'PRO', ico: 'tags', desc: 'Serviços e valores para o cliente aprovar', campos: [
-      ['servico', 'O que vamos fazer *', 'area', ''], ['desconto', 'Desconto no valor único (R$)', 'valor', ''], ['entrada', 'Entrada (%)', 'numero', '@entrada'], ['parcelas', 'Parcelas sem acréscimo', 'numero', '1'],
-      ['pagamento', 'Forma de pagamento', 'opcao', TODAS, { [TODAS]: 'Qualquer uma delas', ...FORMAS }], ['prazoDias', 'Prazo (dias corridos)', 'numero', '30'], ['revisoes', 'Rodadas de ajustes', 'numero', '@revisoes'], ['validade', 'Proposta válida até *', 'data', '@mais15'],
+      ['servico', 'O que vamos fazer *', 'area', ''], ['desconto', 'Desconto no valor único (R$)', 'valor', ''], ['entrada', 'Entrada (%)', 'numero', '@entrada'], ['parcelas', 'Parcelas sem acréscimo', 'numero', '@parcelas'],
+      ['pagMensal', 'Forma de pagamento da mensalidade', 'opcao', '', { '': 'A combinar', ...FORMAS }], ['pagamento', 'Forma de pagamento', 'opcao', TODAS, { [TODAS]: 'Qualquer uma delas', ...FORMAS }], ['prazoDias', 'Prazo (dias corridos)', 'numero', '30'], ['revisoes', 'Rodadas de ajustes', 'numero', '@revisoes'], ['validade', 'Proposta válida até *', 'data', '@mais15'],
       ['extra', 'Observações (uma por linha)', 'area', '']] },
     contrato: { nome: 'Contrato de serviço', sigla: 'CTR', ico: 'file-pen', desc: 'Entre vocês dois e o cliente', campos: [
       ['servico', 'O que será feito *', 'area', '', 'Ex.: criação de site institucional com painel administrativo'],
-      ['entregas', 'O que será entregue (um item por linha)', 'area', ''],
-      ['valor', 'Valor do projeto (R$) *', 'valor', ''], ['entrada', 'Entrada (%)', 'numero', '@entrada'],
-      ['mensalidade', 'Mensalidade (R$)', 'valor', ''], ['diaVenc', 'Dia de vencimento da mensalidade', 'numero', '10'],
-      ['pagamento', 'Forma de pagamento', 'opcao', TODAS, { [TODAS]: 'Qualquer uma delas', ...FORMAS }], ['parcelas', 'Parcelas sem acréscimo', 'numero', '1'], ['prazoDias', 'Prazo (dias corridos)', 'numero', '30'], ['homologa', 'Dias úteis para o cliente aprovar', 'numero', '30'], ['manutDias', 'Dias de pequenas alterações grátis', 'numero', '30'],
-      ['revisoes', 'Rodadas de ajustes', 'numero', '@revisoes'], ['portfolio', 'Cliente autoriza mostrar no portfólio', 'opcao', 'sim', SIM],
+      ['entregas', 'O que será entregue (um por linha; para mostrar o preço, termine com = 300) *', 'area', ''],
+      ['valor', 'Valor do projeto (R$) *', 'valor', ''], ['entrada', 'Entrada (%) *', 'numero', '@entrada'],
+      ['mensalidade', 'Mensalidade (R$, vazio se não houver)', 'valor', ''], ['diaVenc', 'Dia de vencimento da mensalidade', 'opcao', '10', { 5: 'Dia 5', 10: 'Dia 10', 15: 'Dia 15', 20: 'Dia 20' }],
+      ['pagMensal', 'Forma de pagamento da mensalidade', 'opcao', '', { '': 'A combinar', ...FORMAS }], ['pagamento', 'Forma de pagamento', 'opcao', TODAS, { [TODAS]: 'Qualquer uma delas', ...FORMAS }], ['parcelas', 'Parcelas sem acréscimo *', 'numero', '@parcelas'], ['parcJuros', 'Parcelas com acréscimo no cartão (até)', 'numero', ''], ['avulsa', 'Alteração avulsa (R$ por pedido)', 'valor', ''], ['prazoDias', 'Prazo (dias corridos) *', 'numero', '30'], ['homologa', 'Dias úteis para o cliente aprovar *', 'numero', '30'], ['manutDias', 'Dias de pequenas alterações grátis *', 'numero', '30'],
+      ['revisoes', 'Rodadas de ajustes *', 'numero', '@revisoes'], ['portfolio', 'Cliente autoriza mostrar no portfólio', 'opcao', 'sim', SIM],
       ['opcionais', 'O que NÃO está incluso (um por linha)', 'area', 'Criação de logotipo e identidade visual\nEdição de fotos e vídeos\nNovas páginas e funções depois da entrega'],
       ['extra', 'Condições específicas deste contrato (uma por linha)', 'area', '']] },
     imagem: { nome: 'Termo de uso de imagem', sigla: 'IMG', ico: 'camera', desc: 'Autoriza foto, vídeo, voz e depoimento', campos: [
@@ -110,25 +152,27 @@
       ['prazoDias', 'Prazo para apagar após o fim do serviço (dias)', 'numero', '30']] },
     cobranca: { nome: 'Cobrança', sigla: 'COB', ico: 'banknote', desc: 'Pix, dinheiro, cartão ou boleto', campos: [
       ['servico', 'Referente a *', 'area', ''], ['valor', 'Valor (R$) *', 'valor', ''], ['vencimento', 'Vencimento *', 'data', ''],
-      ['pagamento', 'Forma de pagamento', 'opcao', 'Pix', FORMAS], ['taxa', 'Taxa da maquininha (%)', 'numero', '@taxa'], ['linkPag', 'Link do cartão, ou link ou linha digitável do boleto', 'texto', ''],
-      ['pixDe', 'Pix de quem vai receber', 'opcao', '@eu', { dalton: 'Dalton', guilherme: 'Guilherme' }], ['extra', 'Observações (uma por linha)', 'area', '']] },
+      ['pagamento', 'Forma de pagamento', 'opcao', 'Pix', FORMAS], ['taxa', 'Taxa do cartão (%)', 'numero', '@taxa'], ['linkPag', 'Link do cartão, ou link ou linha digitável do boleto', 'texto', ''],
+      ['trouxe', 'Venda trazida pela Maria?', 'opcao', '', { '': 'Não', vendas: 'Sim, ela recebe 30%' }], ['extra', 'Observações (uma por linha)', 'area', '']] },
     recibo: { nome: 'Recibo', sigla: 'REC', ico: 'receipt', desc: 'Comprova que o cliente pagou', campos: [
       ['servico', 'Referente a *', 'area', ''], ['valor', 'Valor recebido (R$) *', 'valor', ''], ['pagoEm', 'Data do pagamento *', 'data', '@hoje'],
       ['pagamento', 'Forma de pagamento', 'opcao', 'Pix', FORMAS], ['vencimento', 'Vencimento original', 'data', ''], ['extra', 'Observações (uma por linha)', 'area', '']] }
   };
   /* Usados quando Configurações ainda não foi preenchida */
-  const PADROES = { entrada: '50', revisoes: '2', garantia: '90', multa: '2', juros: '1', aviso: '30', taxa: '' };
+  const PADROES = { entrada: '50', parcelas: '1', revisoes: '2', garantia: '90', multa: '2', juros: '1', aviso: '30', taxa: '' };
 
   /* ---------- textos ---------- */
   const partes = (d, papel = 'CLIENTE') => {
-    const { agencia: a = {}, socios = [] } = d.ctx || {}, b = [];
-    if (a.documento) b.push(['ORVYN', [a.razao || 'Orvyn', 'CNPJ ' + a.documento, a.endereco, a.cidade].filter(Boolean).join(', ')]);
-    socios.forEach((s, i) => b.push([a.documento ? 'Representante' : i ? '' : 'ORVYN', `${ou(s.nome)}, CPF ${ou(s.cpf, '___________________')}, residente em ${[s.endereco, s.cidade].filter(Boolean).join(', ') || LINHA}`]));
+    const { agencia: a = {} } = d.ctx || {}, b = [];
+    b.push(['ORVYN', [nomeEmpresa(a), a.documento && 'inscrita no CNPJ sob o nº ' + a.documento, a.endereco && 'com endereço em ' + [a.endereco, a.cidade].filter(Boolean).join(', '), a.email || 'agencia.orvyn@gmail.com', a.tel].filter(Boolean).join(', ') + ', representada por quem assina ao final']);
     b.push([papel, `${ou(d.cliNome)}, CPF/CNPJ ${ou(d.cliDoc, '___________________')}, com endereço em ${ou(d.cliEnd)}` + (d.cliRep ? `, representado(a) por ${d.cliRep}` : '')]);
     const ct = [d.cliEmail, d.cliTel].filter(Boolean).join(' · '); if (ct) b.push(['Contato', ct]);
     return ['kv', b];
   };
-  const assinaturas = (d, testemunhas, papel = 'CLIENTE') => { const l = [...((d.ctx || {}).socios || []).map(s => [ou(s.nome, 'Orvyn'), 'ORVYN']), [ou(d.cliRep || d.cliNome, 'Cliente'), papel]];
+  /* razão social e nome fantasia juntos; um só quando forem iguais ou faltar um */
+  const nomeEmpresa = a => a.razao && a.fantasia && a.razao.toLowerCase() !== a.fantasia.toLowerCase() ? `${a.razao}, nome fantasia ${a.fantasia}` : a.razao || a.fantasia || 'Orvyn';
+  const pelaOrvyn = d => { const a = (d.ctx || {}).agencia || {}; return a.documento ? `Pela ORVYN, CNPJ ${a.documento}` : 'ORVYN' };
+  const assinaturas = (d, testemunhas, papel = 'CLIENTE') => { const l = [...((d.ctx || {}).socios || []).map(s => [ou(s.nome, 'Orvyn'), pelaOrvyn(d), s.cpf ? 'CPF ' + s.cpf : '']), [ou(d.cliRep || d.cliNome, 'Cliente'), papel]];
     if (testemunhas) { if (l.length % 2) l.push(null); l.push(['Testemunha 1', 'Nome e CPF'], ['Testemunha 2', 'Nome e CPF']) }
     return ['ass', l] };
   const fecho = d => ['p', `${ou(((d.ctx || {}).agencia || {}).cidade, '____________________')}, ${dataLonga(d.data)}.`];
@@ -139,13 +183,16 @@
       const pag = [];
       if (t.total > 0) pag.push(ent > 0 && ent < 100 ? `O valor único é pago em duas partes: ${brl(vEnt)} de entrada (${ent}%), antes do início, e ${brl(t.total - vEnt)} depois da aprovação final.` : ent >= 100 ? 'O valor único é pago à vista, antes do início.' : 'O valor único é pago depois da aprovação final.');
       if (t.mensal > 0) { const m = 'O valor mensal é cobrado enquanto o serviço contínuo estiver ativo.'; if (pag.length) pag[0] += ' ' + m; else pag.push(m) }
-      pag.push(`São aceitos: ${ou(d.pagamento, TODAS)}.` + (parc > 1 ? ` O valor único pode ser dividido em até ${parc} vezes, sem acréscimo da Orvyn.` : '') + ' No cartão, a taxa da maquininha é somada ao valor.');
+      pag.push(`São aceitos: ${ou(d.pagamento, TODAS)}.` + (parc > 1 ? ` O valor único pode ser dividido em até ${parc} vezes, sem acréscimo da Orvyn.` : '') + ((d.ctx || {}).taxas ? ' No cartão e no boleto, podem ser somadas as taxas do Asaas vigentes.' : ' No cartão, a taxa da maquininha é somada ao valor.'));
       return { titulo: 'Proposta comercial', blocos: [['kv', [['Cliente', ou(d.cliNome)], ...(ct ? [['Contato', ct]] : []), ['Válida até', dataBR(d.validade)]]],
         ['h', 'O que vamos fazer'], ['p', ou(d.servico)],
         ['h', 'Serviços e valores'], ['tab', { cols: [['Serviço', 92], ['Qtd.', 14], ['Valor único', 32], ['Por mês', 32]], rows: (d.itens || []).map(i => { const q = num(i.qtd) || 1; return [i.nome + (i.desc ? ': ' + i.desc : ''), String(q).replace('.', ','), num(i.valor) ? brl(num(i.valor) * q) : '-', num(i.mensal) ? brl(num(i.mensal) * q) : '-'] }) }],
         ...(t.desconto > 0 ? [['p', `Soma dos serviços: ${brl(t.unico)}. Desconto: ${brl(t.desconto)}.`]] : []),
         ['caixa', [...(t.total > 0 || !t.mensal ? [['Valor único', brl(t.total), 1]] : []), ...(t.mensal > 0 ? [['Valor por mês', brl(t.mensal), 1]] : [])]],
+        ...(t.mensal > 0 && (d.planos || []).length > 1 ? [['h', 'Planos para o valor mensal'], ['tab', { cols: [['Plano', 30], ['Período', 30], ['Desconto', 26], ['Pagamento', 84]], marca: planosDe(d).findIndex(p => p[0] === d.planoEscolhido), rows: linhasPlanos(planosDe(d), t.mensal, d.planoEscolhido) }]] : []),
         ['h', 'Pagamento'], ...pag.map(p => ['p', p]),
+        ...(fraseMensal(d, t.mensal) ? [['p', fraseMensal(d, t.mensal)]] : []),
+        ...((d.ctx || {}).taxas && d.status !== 'assinado' ? [['h', 'Valores em cada forma de pagamento'], ['tab', tabelaValores(d.ctx.taxas, t.total, t.mensal)], ['nota', 'Taxas do Asaas na data da proposta. A diferença segue a forma de pagamento escolhida (Lei nº 13.455/2017).'], ['p', (a => `Em caso de atraso: multa de ${a.multa}% e juros de ${a.juros}% ao mês, proporcionais aos dias.`)({ ...PADROES, ...d.ctx.agencia })]] : []),
         ['h', 'Prazo e ajustes'], ['p', `O prazo estimado é de ${ou(d.prazoDias, '30')} dias corridos, contados da entrada e do recebimento dos materiais. Estão incluídas até ${ou(d.revisoes, '2')} rodadas de ajustes por etapa.`],
         ...(obs.length ? [['h', 'Observações'], ['lista', obs]] : []),
         ['h', 'Como aprovar'], ['p', `Responda por WhatsApp ou e-mail até ${dataBR(d.validade)} dizendo que aprova esta proposta. Em seguida, enviamos o contrato, e o trabalho começa depois da assinatura. O que não está descrito aqui é orçado à parte.`]
@@ -155,7 +202,7 @@
     resumo(d) {
       const r = d.dados, tab = l => ['tab', { cols: [['Data', 26], ['Descrição', 84], ['De quem', 28], ['Valor', 32]], rows: l.map(f => [dataBR(f.data), f.descricao, f.quem, brl(f.valor)]) }];
       return { titulo: `Resumo de ${r.mes}`, blocos: [['caixa', [['Entradas', brl(r.entradas), 1], ['Saídas', brl(r.saidas), 1], ['Saldo do mês', brl(r.entradas - r.saidas), 1], ['Cobranças em aberto no mês', brl(r.aberto), 1]]],
-        ['h', 'Parte de cada sócio'], ['tab', { cols: [['Sócio', 56], ['Entradas', 38], ['Saídas', 38], ['Resultado', 38]], rows: r.partes.map(([n, e, s]) => [n, brl(e), brl(s), brl(e - s)]) }], ['p', 'O que está no nome dos dois é dividido ao meio.'],
+        ...(r.divisao ? [['h', 'Divisão dos lucros'], ['p', `Lucro do mês, depois de gastos e comissão: ${brl(r.divisao.lucro)}. Dividido meio a meio.`], ['tab', { cols: [['Sócio', 56], ['Parte', 38], ['Já repassado', 38], ['Falta', 38]], rows: r.divisao.linhas }]] : [['h', 'Parte de cada sócio'], ['tab', { cols: [['Sócio', 56], ['Entradas', 38], ['Saídas', 38], ['Resultado', 38]], rows: r.partes.map(([n, e, s]) => [n, brl(e), brl(s), brl(e - s)]) }], ['p', 'O que está no nome dos dois é dividido ao meio.']]),
         ['h', 'Comissão da Maria'], ['tab', { cols: [['Vendas confirmadas', 44], ['Total vendido', 42], ['Comissão e bônus', 42], ['Já pago', 42]], rows: [[String(r.com.n), brl(r.com.total), brl(r.com.devido), brl(r.com.pago)]] }],
         ['p', r.com.aPagar > 0 ? `Falta pagar ${brl(r.com.aPagar)}. Esse valor ainda não está nas saídas.` : 'Não há comissão a pagar neste mês.'],
         ['h', 'Entradas'], r.listaE.length ? tab(r.listaE) : ['p', 'Nenhuma entrada neste mês.'], ['h', 'Saídas'], r.listaS.length ? tab(r.listaS) : ['p', 'Nenhuma saída neste mês.'],
@@ -167,17 +214,22 @@
       const valor = num(d.valor), mens = num(d.mensalidade), ent = Math.min(100, Math.max(0, num(d.entrada))), vEnt = Math.round(valor * ent) / 100, itens = linhas(d.entregas), opc = linhas(d.opcionais), extra = linhas(d.extra), prazo = Math.max(1, num(d.prazoDias) || 30), parc = Math.max(1, Math.floor(num(d.parcelas)) || 1);
       const dia = n => { const t = new Date((d.data || '2026-01-01') + 'T12:00:00'); t.setDate(t.getDate() + Math.round(n)); return `${String(t.getDate()).padStart(2, '0')}/${String(t.getMonth() + 1).padStart(2, '0')}/${t.getFullYear()}` };
       const crono = { cols: [['Etapa', 14], ['Descrição', 92], ['Responsável', 34], ['Previsão', 30]], rows: [['Assinatura e pagamento da entrada', 'Ambos'], ['Envio de briefing, textos, imagens e acessos', 'CONTRATANTE'], ['Planejamento e protótipo', 'ORVYN'], ['Desenvolvimento', 'ORVYN'], ['Apresentação da primeira versão', 'Ambos'], ['Ajustes dentro das rodadas incluídas', 'Ambos'], ['Testes finais e aprovação', 'Ambos'], ['Publicação e entrega final', 'ORVYN']].map(([t, r], i) => [String(i + 1), t, r, dia(prazo * i / 7)]) };
-      const planos = mens ? { cols: [['Plano', 30], ['Período', 30], ['Desconto', 26], ['Pagamento', 84]], rows: PLANOS.map(([n, m, dc]) => [n, m + (m > 1 ? ' meses' : ' mês'), dc ? dc + '%' : 'Sem desconto', m > 1 ? `${brl(mens * m * (1 - dc / 100))}, de uma vez, no início do período` : `${brl(mens)} por mês`]) } : null;
+      const lista = planosDe(d), esc1 = lista.find(p => p[0] === d.planoEscolhido);
+      const planos = mens ? { cols: [['Plano', 30], ['Período', 30], ['Desconto', 26], ['Pagamento', 84]], marca: lista.indexOf(esc1), rows: linhasPlanos(lista, mens, d.planoEscolhido) } : null;
       const c = [
         ['Objeto', [`A ORVYN prestará ao CONTRATANTE o seguinte serviço ("Projeto"): ${ou(d.servico)}`, 'O escopo detalhado está no Anexo I e os valores estão no Anexo II. Os dois fazem parte deste contrato.', 'O que não estiver descrito no contrato ou nos anexos é serviço adicional.']],
         ['Escopo do serviço', ['Fazem parte do Projeto, no que for aplicável ao serviço contratado:', ['Planejamento: levantamento das necessidades, estrutura e identidade visual conforme o briefing aprovado.', 'Criação: layout próprio e desenvolvimento das telas e funções descritas no Anexo I, com funcionamento em celular, tablet e computador.', 'Busca no Google: títulos, descrições e estrutura adequados. A posição nos buscadores depende de terceiros e não é garantida.', 'Entrega: testes, publicação com certificado de segurança (HTTPS) e orientação básica de uso.']]],
-        ['Serviços adicionais', ['Pedidos fora do escopo devem ser feitos por escrito. A ORVYN informa o valor e o prazo, e só começa depois da aprovação do CONTRATANTE.', ...(opc.length ? ['Não estão incluídos no valor e dependem de orçamento próprio:', opc] : [])]],
+        ['Serviços adicionais', ['Pedidos fora do escopo devem ser feitos por escrito. A ORVYN informa o valor e o prazo, e só começa depois da aprovação do CONTRATANTE.', ...(num(d.avulsa) ? [`Cada alteração avulsa custa ${valorExt(d.avulsa)} por solicitação.`] : []), ...(opc.length ? ['Não estão incluídos no valor e dependem de orçamento próprio:', opc] : [])]],
         ['Prazo', [`O prazo estimado é de ${prazo} dias corridos, contados da confirmação da entrada e do recebimento de todos os materiais necessários. O cronograma está no Anexo I.`, 'O prazo é prorrogado, pelo mesmo tempo, quando houver atraso do CONTRATANTE no envio de materiais ou nas aprovações, serviço adicional, falha de serviços de terceiros ou força maior.']],
         ['Valor e pagamento', [
           ...(valor ? [`Pelo Projeto, o CONTRATANTE pagará ${valorExt(valor)}` + (ent > 0 && ent < 100 ? `, sendo ${valorExt(vEnt)} de entrada (${ent}%), antes do início, e ${valorExt(valor - vEnt)} depois da aprovação final, antes da publicação.` : ent >= 100 ? ', à vista, antes do início.' : ', depois da aprovação final e antes da publicação.')] : []),
-          `São aceitos: ${ou(d.pagamento, TODAS)}.` + (parc > 1 ? ` O valor pode ser dividido em até ${parc} vezes, sem acréscimo da ORVYN.` : ''), 'O trabalho começa depois da confirmação da entrada, salvo acordo por escrito.',
+          ...((d.ctx || {}).pix?.chave ? [`Os pagamentos por Pix são feitos somente para a chave da ORVYN: ${d.ctx.pix.chave}, em nome de ${d.ctx.pix.titular}.`] : []),
+          ...((d.ctx || {}).taxas && d.status !== 'assinado' && (valor || mens) ? ['Valores em cada forma de pagamento, conforme as taxas na data deste contrato:', { tab: tabelaValores(d.ctx.taxas, valor, mens) }] : []),
+          ...(fraseMensal(d, mens) ? [fraseMensal(d, mens)] : []),
+          `São aceitos: ${ou(d.pagamento, TODAS)}.` + (parc > 1 ? ` O valor pode ser dividido em até ${parc} vezes, sem acréscimo da ORVYN.` : '') + (num(d.parcJuros) > 1 ? ` No cartão, é possível parcelar em até ${num(d.parcJuros)} vezes, com o acréscimo das taxas de pagamento.` : ''), 'O trabalho começa depois da confirmação da entrada, salvo acordo por escrito.',
           `No atraso de qualquer parcela, incidem multa de ${ou(a.multa)}% sobre o valor vencido, juros de ${ou(a.juros)}% ao mês, proporcionais aos dias, e correção pelo IPCA.`,
           'Com mais de 15 dias de atraso, a ORVYN pode suspender o serviço ou bloquear o sistema até o pagamento, avisando o CONTRATANTE antes, por escrito.']],
+        (d.ctx || {}).taxas ? clausulaTaxas(d.ctx.taxas, 'CONTRATANTE') :
         ['Taxa da maquininha', [`Nos pagamentos com cartão, de crédito ou de débito, a taxa da maquininha é cobrada do CONTRATANTE e somada ao valor de cada pagamento.${num(a.taxa) ? ` Na data deste contrato, a taxa é de ${String(a.taxa).replace('.', ',')}%.` : ''} O percentual pode variar conforme a bandeira, a modalidade e o número de parcelas.`, 'A ORVYN informa a taxa e o valor total antes de passar o cartão. Nos pagamentos por Pix, dinheiro ou boleto, essa taxa não é cobrada.']],
         ['Ajustes', [`Estão incluídas até ${ou(d.revisoes, '2')} rodadas de ajustes por etapa. Uma rodada é o conjunto de ajustes pedidos de uma vez. Rodadas extras são orçadas à parte.`]],
         ['Obrigações do CONTRATANTE', [['Enviar textos, imagens, logotipos, acessos e informações em tempo hábil.', 'Garantir que tem direito de uso sobre os materiais que enviar.', 'Analisar e aprovar as etapas dentro do cronograma e indicar uma pessoa responsável por isso.', 'Pagar nos valores e datas combinados.', 'Não usar o Projeto para fins ilegais.', 'Manter ativos os acessos e serviços que estiverem em seu nome.']]],
@@ -186,7 +238,7 @@
         ['Direitos sobre o trabalho', ['Até o pagamento total, os direitos sobre o que for criado permanecem com a ORVYN. Depois do pagamento total, os direitos patrimoniais sobre o que foi criado especificamente para o Projeto passam ao CONTRATANTE, de forma definitiva, conforme as Leis nº 9.609/1998 e nº 9.610/1998.', 'Bibliotecas, ferramentas de terceiros e códigos de uso geral continuam com seus autores e licenças. A ORVYN pode reutilizar códigos genéricos, sem usar informações ou identidade visual do CONTRATANTE.', 'A ORVYN pode incluir um crédito discreto no rodapé do Projeto, salvo oposição do CONTRATANTE por escrito.',
           d.portfolio === 'nao' ? 'O CONTRATANTE não autoriza a exibição do trabalho no portfólio da ORVYN.' : 'O CONTRATANTE autoriza a ORVYN a mostrar o trabalho em seu portfólio, site e redes sociais, sem expor informações sigilosas. O uso da imagem de pessoas depende de termo próprio.']],
         ['Hospedagem, manutenção e suporte', [`Por ${ou(d.manutDias, '30')} dias após a publicação, pequenas trocas de texto e imagem são feitas sem custo. Novas páginas e funções não estão incluídas.`, 'Domínio, hospedagem paga, licenças e outros serviços de terceiros só estão incluídos se constarem no Anexo I ou no plano mensal.', 'O suporte é prestado por WhatsApp, em horário comercial, com resposta em até 1 dia útil.',
-          ...(mens ? [`A manutenção, a hospedagem e o suporte contínuo custam ${valorExt(mens)} por mês, com vencimento todo dia ${ou(d.diaVenc, '10')}. O CONTRATANTE pode escolher um destes planos:`, { tab: planos }, 'O plano é renovado ao fim de cada período, nas mesmas condições, se nenhuma das partes avisar o contrário com 15 dias de antecedência. O valor pode ser reajustado a cada 12 meses pelo IPCA, com aviso de 30 dias.', 'Se um plano pago adiantado for cancelado antes do fim, a ORVYN devolve os meses não usados. Os meses usados são recalculados pelo valor mensal, sem o desconto.'] : [])]],
+          ...(mens ? [`A manutenção, a hospedagem e o suporte contínuo custam ${valorExt(mens)} por mês, com vencimento todo dia ${ou(d.diaVenc, '10')}. ${esc1 ? `O CONTRATANTE escolheu o PLANO ${esc1[0].toUpperCase()}, em destaque abaixo: ${precoPlano(esc1, mens)}.` : 'O CONTRATANTE pode escolher um destes planos:'}`, { tab: planos }, 'O plano é renovado ao fim de cada período, nas mesmas condições, se nenhuma das partes avisar o contrário com 15 dias de antecedência. O valor pode ser reajustado a cada 12 meses pelo IPCA, com aviso de 30 dias.', 'Se um plano pago adiantado for cancelado antes do fim, a ORVYN devolve os meses não usados. Os meses usados são recalculados pelo valor mensal, sem o desconto.'] : [])]],
         ['Garantia', [`A ORVYN corrige sem custo, por ${ou(a.garantia)} dias após a entrega, os defeitos do que produziu, sem prejuízo dos direitos previstos em lei.`, 'A garantia não cobre mau uso, alterações feitas por terceiros, falhas de serviços externos nem resultados de vendas, visitas ou posição em buscadores.']],
         ['Sigilo', ['As partes manterão em sigilo dados comerciais, financeiros, técnicos, senhas e informações de clientes, durante o contrato e por 2 anos depois do fim. Dados pessoais permanecem protegidos enquanto a lei exigir.', 'Não são sigilosas as informações públicas, as já conhecidas antes e as que a lei mandar divulgar.']],
         ['Proteção de dados', ['As partes cumprirão a Lei nº 13.709/2018 (LGPD).', 'Quando o Projeto coletar dados de usuários, o CONTRATANTE será o controlador e a ORVYN, a operadora. A ORVYN tratará os dados conforme as orientações do CONTRATANTE, com medidas de segurança, e avisará sobre incidentes sem demora.']],
@@ -201,10 +253,10 @@
         ['Disposições gerais', ['Este contrato e seus anexos reúnem tudo o que foi combinado e só podem ser alterados por escrito, com concordância das partes.', 'Se alguma cláusula for inválida, as demais continuam valendo. Aceitar um descumprimento uma vez não muda o contrato.', 'As partes leram e concordam com o contrato. Ele pode ser assinado em papel ou por meio eletrônico, nos termos do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.']]
       ];
       const corpo = c.flatMap(([t, ps], i) => { let n = 0; return [['h', `Cláusula ${i + 1}ª. ${t}`], ...ps.map(p => Array.isArray(p) ? ['lista', p] : p.tab ? ['tab', p.tab] : ['p', `${i + 1}.${++n}. ${p}`])] });
-      return { titulo: 'Contrato de prestação de serviços', blocos: [partes(d, 'CONTRATANTE'), ['p', 'As partes acima identificadas firmam este contrato, regido pelo Código Civil (Lei nº 10.406/2002) e, quando aplicável, pelo Código de Defesa do Consumidor (Lei nº 8.078/1990), nas condições abaixo.'], ...corpo, fecho(d), assinaturas(d, true, 'CONTRATANTE'),
-        ['folha'], ['h', 'Anexo I. Escopo e cronograma'], ['p', `Projeto: ${ou(d.servico)}`], ...(itens.length ? [['p', 'Itens incluídos:'], ['lista', itens]] : []), ['p', `Cronograma estimado, em ${prazo} dias corridos a partir de ${dataBR(d.data)}. As datas mudam se a entrada ou os materiais atrasarem.`], ['tab', crono],
-        ['h', 'Anexo II. Valores'], ['tab', { cols: [['Item', 96], ['Situação', 38], ['Valor', 36]], rows: [['Projeto, conforme o Anexo I', 'Incluso', valor ? brl(valor) : 'A combinar'], ...itens.map(i => [i, 'Incluso', 'No valor do Projeto']), ...opc.map(i => [i, 'Não incluso', 'Sob orçamento']), ...(mens ? [['Plano mensal de manutenção, hospedagem e suporte', 'Contratado', brl(mens) + '/mês']] : [])] }],
-        ['p', `Formas de pagamento: ${ou(d.pagamento, TODAS)}. No cartão, a taxa da maquininha é somada ao valor.`]] };
+      return { titulo: 'Contrato de prestação de serviços', blocos: [partes(d, 'CONTRATANTE'), ['p', 'As partes acima identificadas firmam este contrato, regido pelo Código Civil (Lei nº 10.406/2002) e, quando aplicável, pelo Código de Defesa do Consumidor (Lei nº 8.078/1990), nas condições abaixo.'], ...corpo, ['h', 'Responsáveis pela ORVYN'], ['kv', ((d.ctx || {}).socios || []).map(s => ['Nome', `${ou(s.nome)}, CPF ${ou(s.cpf)}${[s.endereco, s.cidade].filter(Boolean).length ? ', ' + [s.endereco, s.cidade].filter(Boolean).join(', ') : ''}`])], fecho(d), assinaturas(d, true, 'CONTRATANTE'),
+        ['folha'], ['h', 'Anexo I. Escopo e cronograma'], ['p', `Projeto: ${ou(d.servico)}`], ...(itens.length ? [['p', 'Itens incluídos:'], ['lista', itens.map(i => i.split('=')[0].trim())]] : []), ['p', `Cronograma estimado, em ${prazo} dias corridos a partir de ${dataBR(d.data)}. As datas mudam se a entrada ou os materiais atrasarem.`], ['tab', crono],
+        ['h', 'Anexo II. Valores'], ['tab', { cols: [['Item', 96], ['Situação', 38], ['Valor', 36]], rows: [['Projeto, conforme o Anexo I', 'Incluso', valor ? brl(valor) : 'A combinar'], ...itens.map(i => { const [n, v] = i.split('='); const p = precoBR(v); return [n.trim(), 'Incluso', p ? brl(p) : 'No valor do Projeto'] }), ...opc.map(i => [i, 'Não incluso', 'Sob orçamento']), ...(mens ? [[`Plano ${esc1 ? esc1[0].toLowerCase() : 'mensal'} de manutenção, hospedagem e suporte`, 'Contratado', esc1 && esc1[1] > 1 ? `${brl(mens * esc1[1] * (1 - esc1[2] / 100))} a cada ${esc1[1]} meses` : brl(mens) + '/mês']] : [])] }],
+        ['p', `Formas de pagamento: ${ou(d.pagamento, TODAS)}.` + ((d.ctx || {}).taxas ? ' No cartão e no boleto, as taxas do Asaas seguem a tabela deste documento.' : ' No cartão, a taxa da maquininha é somada ao valor.')]] };
     },
     contratoAntigo(d, a) {
       const valor = num(d.valor), mens = num(d.mensalidade), ent = Math.min(100, Math.max(0, num(d.entrada))), vEnt = Math.round(valor * ent) / 100, itens = linhas(d.entregas), extra = linhas(d.extra);
@@ -217,6 +269,7 @@
         ['Objeto', [`A ORVYN prestará ao CLIENTE o seguinte serviço: ${ou(d.servico)}`, ...(itens.length ? ['Fazem parte da entrega:', itens] : []), 'O que não estiver descrito aqui será orçado à parte e só será feito depois da aprovação do CLIENTE por escrito.']],
         ['Prazo', [`O prazo é de ${ou(d.prazoDias, '____')} dias úteis, contados do pagamento da entrada e do recebimento de todos os materiais necessários (textos, imagens, acessos e informações).`, 'O prazo fica suspenso enquanto a ORVYN aguardar material, resposta ou aprovação do CLIENTE.']],
         ['Valor e pagamento', pag],
+        (d.ctx || {}).taxas ? clausulaTaxas(d.ctx.taxas, 'CLIENTE') :
         ['Taxa da maquininha', [`Nos pagamentos com cartão, de crédito ou de débito, a taxa da maquininha é cobrada do CLIENTE e somada ao valor de cada pagamento.${num(a.taxa) ? ` Na data deste contrato, a taxa é de ${String(a.taxa).replace('.', ',')}%.` : ''} O percentual pode variar conforme a bandeira, a modalidade e o número de parcelas.`,
           'A ORVYN informa a taxa e o valor total antes de passar o cartão. Nos pagamentos por Pix, dinheiro ou boleto, essa taxa não é cobrada.']],
         ['Compromissos da ORVYN', ['Executar o serviço com qualidade técnica, informar o andamento, cumprir o prazo combinado e manter sigilo sobre as informações recebidas.']],
@@ -273,22 +326,25 @@
       const como = {
         Pix: () => [['h', 'Pague com Pix'], p.chave ? ['pix', p] : ['p', 'Peça a chave Pix à Orvyn pelo WhatsApp ou pelo e-mail informado no rodapé.']],
         Dinheiro: () => [['h', 'Pague em dinheiro'], ['p', `Entregue o valor a ${quem} e peça o recibo no ato do pagamento.`]],
-        Cartão: () => [['h', 'Pague com cartão'], ...(tx ? [['grade', [['Valor do serviço', brl(d.valor)], [`Taxa da maquininha (${String(d.taxa).replace('.', ',')}%)`, brl(tx)]]], ['p', 'O valor total desta cobrança já inclui a taxa da maquininha.']]
-          : [['p', 'A taxa da maquininha é cobrada à parte e somada a este valor. Informamos a taxa e o total antes de passar o cartão.']]), ...(d.linkPag ? [['grade', [['Link de pagamento', d.linkPag]]]] : [])],
-        Boleto: () => [['h', 'Pague com boleto'], ...(d.linkPag ? [['grade', [['Linha digitável ou link do boleto', d.linkPag]]]] : [['p', 'O boleto é enviado junto com este documento.']]), ['p', 'Confira o nome do beneficiário antes de pagar.']]
+        Cartão: () => [['h', 'Pague com cartão'], ...(tx ? [['grade', [['Valor do serviço', brl(d.valor)], [d.tx ? `Taxa do cartão (${pc(d.taxa)} + ${brl(d.tx.credFix)})` : `Taxa da maquininha (${pc(d.taxa)})`, brl(tx)]]], ['p', 'O valor total desta cobrança já inclui a taxa do cartão.']]
+          : [['p', 'A taxa do cartão é cobrada à parte e somada a este valor. Informamos a taxa e o total antes do pagamento.']]), ...(d.linkPag ? [['grade', [['Link de pagamento', d.linkPag]]]] : [])],
+        Boleto: () => [['h', 'Pague com boleto'], ...(d.linkPag ? [['grade', [['Linha digitável ou link do boleto', d.linkPag]]]] : [['p', 'O boleto é enviado junto com este documento.']]), ...(tx ? [['p', `O valor total já inclui a taxa do boleto de ${brl(tx)}.`]] : []), ['p', 'Confira o nome do beneficiário antes de pagar.']]
       }[f] || (() => [['p', `Forma de pagamento: ${f}`]]);
       return { titulo: 'Cobrança', blocos: [['caixa', [['Cliente', ou(d.cliNome) + (d.cliDoc ? '\n' + d.cliDoc : '')], ['Vencimento', dataBR(d.vencimento)], ['Referente a', ou(d.servico)], [tx ? 'Valor total' : 'Valor', brl(totalDe(d)), 1]]],
+        ...(e => e.dias ? [['grade', [['Dias em atraso', String(e.dias)], ['Multa', brl(e.multa)], ['Juros', brl(e.juros)], ['Valor atualizado até hoje', brl(e.total)]]]] : [])(encargos(d)),
         ...como(), ['aviso', `Importante: faça o pagamento até o vencimento (${dataBR(d.vencimento)}).${d.usaSistema === 'sim' ? ' Com mais de 15 dias de atraso, o sistema pode ser bloqueado, conforme o contrato, até o pagamento ser confirmado.' : d.usaSistema === 'nao' ? '' : ' Se houver atraso, o serviço pode ser suspenso, conforme o contrato, até o pagamento ser confirmado.'}`], ...(obs.length ? [['h', 'Observações'], ['lista', obs]] : []),
         ['nota', `Se você já pagou, pode desconsiderar este documento. Após o vencimento, incidem multa de ${ou(a.multa)}% e juros de ${ou(a.juros)}% ao mês, quando previstos em contrato. Este documento não é nota fiscal.`]] };
     },
-    recibo(d) {
+    recibo(d, a) {
       const obs = linhas(d.extra), so = ((d.ctx || {}).socios || []);
       return { titulo: 'Recibo', blocos: [['destaque', ['Valor recebido', brl(d.valor)]], ['p', `Recebemos de ${ou(d.cliNome)}${d.cliDoc ? `, CPF/CNPJ ${d.cliDoc}` : ''}, a quantia de ${valorExt(d.valor)}, referente a: ${ou(d.servico)}`],
-        ['grade', [['Data do pagamento', dataBR(d.pagoEm)], ['Forma de pagamento', forma(d)], ...(d.vencimento ? [['Vencimento original', dataBR(d.vencimento)]] : []), ['Recebido por', so.map(s => ou(s.nome, 'Orvyn') + (s.cpf ? `, CPF ${s.cpf}` : '')).join(' e ') || 'Orvyn']]], ...(obs.length ? [['lista', obs]] : []),
-        ['p', 'Pagamento confirmado. Com este recibo, damos quitação do valor acima. Obrigado pela confiança! Este documento não substitui a nota fiscal.'], fecho(d), ['ass', so.length ? so.map(s => [ou(s.nome, 'Orvyn'), 'ORVYN']) : [['Orvyn', '']]]] };
+        ['grade', [['Data do pagamento', dataBR(d.pagoEm)], ['Forma de pagamento', forma(d)], ...(d.vencimento ? [['Vencimento original', dataBR(d.vencimento)]] : []), ['Recebido por', a.documento ? `${nomeEmpresa(a)}, CNPJ ${a.documento}` : so.map(s => ou(s.nome, 'Orvyn') + (s.cpf ? `, CPF ${s.cpf}` : '')).join(' e ') || 'Orvyn']]], ...(obs.length ? [['lista', obs]] : []),
+        ['p', 'Pagamento confirmado. Com este recibo, damos quitação do valor acima. Obrigado pela confiança! Este documento não substitui a nota fiscal.'], fecho(d), ['ass', so.length ? so.map(s => [ou(s.nome, 'Orvyn'), pelaOrvyn(d)]) : [['Orvyn', '']]]] };
     }
   };
-  const montar = d => MODELOS[d.tipo](d, { ...PADROES, ...Object.fromEntries(Object.entries((d.ctx || {}).agencia || {}).filter(([, v]) => v !== '' && v != null)) });
+  /* documento ainda não assinado sai com as taxas atuais; o assinado mantém o texto que o cliente assinou */
+  const comTaxas = d => d.status === 'assinado' || (d.ctx || {}).taxas ? d : { ...d, ctx: { ...d.ctx, taxas: ASAAS } };
+  const montar = doc => { const d = comTaxas(doc); return MODELOS[d.tipo](d, { ...PADROES, ...Object.fromEntries(Object.entries((d.ctx || {}).agencia || {}).filter(([, v]) => v !== '' && v != null)) }) };
 
   /* ---------- exemplos: tudo fictício, nada é salvo e o PDF sai com a marca "EXEMPLO" ---------- */
   const EX_BASE = {
@@ -363,7 +419,7 @@
       return h - 9;
     };
 
-    const altAss = l => Math.ceil(l.length / 2) * 27 + 4;
+    const altAss = l => Math.ceil(l.length / 2) * 31 + 4;
     for (const [i, [tipo, v]] of m.blocos.entries()) {
       /* o último parágrafo e a data acompanham as assinaturas, que nunca ficam sozinhas na folha */
       const t3 = m.blocos[i + 3]; if (tipo === 'h' && t3 && t3[0] === 'ass') { fonte(10); cabe(altAss(t3[1]) + 22 + pdf.splitTextToSize(txt(m.blocos[i + 1][1]), L).length * 5) }
@@ -376,14 +432,15 @@
         pdf.setDrawColor(221, 216, 238); pdf.line(E, y - 1, E + L, y - 1); y += 6;
       } else if (tipo === 'folha') { pdf.addPage(); y = 22
       } else if (tipo === 'tab') {
-        const linha = (cel, cab) => {
-          fonte(9, cab ? 'bold' : 'normal', cab ? MUT : INK); const ls = cel.map((t, c) => pdf.splitTextToSize(txt(t), v.cols[c][1] - 4)), h = Math.max(...ls.map(l => l.length)) * 4.3 + 3.4;
+        const linha = (cel, cab, marca) => {
+          fonte(9, cab || marca ? 'bold' : 'normal', cab ? MUT : marca ? ROXO : INK); const ls = cel.map((t, c) => pdf.splitTextToSize(txt(t), v.cols[c][1] - 4)), h = Math.max(...ls.map(l => l.length)) * 4.3 + 3.4;
           if (y + h > FIM) { pdf.addPage(); y = 22; if (!cab) { linha(v.cols.map(c => c[0]), true); fonte(9) } }
           if (cab) { pdf.setFillColor(245, 244, 250); pdf.rect(E, y - 4.4, L, h, 'F') }
+          if (marca) { pdf.setFillColor(228, 220, 250); pdf.rect(E, y - 4.4, L, h, 'F') }
           let x = E + 2; ls.forEach((l, c) => { l.forEach((s, n) => pdf.text(s, x, y + n * 4.3)); x += v.cols[c][1] });
           y += h; pdf.setDrawColor(221, 216, 238); pdf.line(E, y - 4.4, E + L, y - 4.4);
         };
-        cabe(24); y += 3; linha(v.cols.map(c => c[0]), true); v.rows.forEach(r => linha(r)); y += 3;
+        cabe(24); y += 3; linha(v.cols.map(c => c[0]), true); v.rows.forEach((r, n) => linha(r, false, n === v.marca)); y += 3;
       } else if (tipo === 'nota') { fonte(9, 'normal', MUT); texto(v, E, L, 4.5); y += 2
       } else if (tipo === 'grade') { const h = celulas(v, E, L); cabe(h + 8); y += 3; celulas(v, E, L, true); y += h + 8
       } else if (tipo === 'caixa') {
@@ -393,7 +450,7 @@
       } else if (tipo === 'aviso') {
         fonte(10); const ls = pdf.splitTextToSize(txt(v), L - 12), h = ls.length * 5 + 7; cabe(h + 8); y += 2; pdf.setFillColor(251, 238, 217); pdf.setDrawColor(214, 154, 40); pdf.rect(E, y - 3, L, h, 'FD'); ls.forEach((l, n) => pdf.text(l, E + 6, y + 3.5 + n * 5)); y += h + 4;
       } else if (tipo === 'pix') {
-        const code = pixCopiaECola({ ...v, valor: d.valor }), q = window.qrcode(0, 'M'); q.addData(code); q.make();
+        const code = pixCopiaECola({ ...v, valor: num(d.valor) + encargos(d).multa + encargos(d).juros }), q = window.qrcode(0, 'M'); q.addData(code); q.make();
         cabe(82); pdf.setDrawColor(221, 216, 238); pdf.rect(E, y - 2, 50, 50); const y0 = y, n = q.getModuleCount(), s = 46 / n; pdf.setFillColor(0, 0, 0);
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) pdf.rect(E + 2 + c * s, y0 + r * s, s + .02, s + .02, 'F');
         y = y0 + 2; const X = E + 57, W = L - 57, par = (k, t) => { if (!t) return; fonte(8, 'bold', MUT); pdf.text(k, X, y); y += 5; fonte(11); texto(t, X, W); y += 3 };
@@ -407,13 +464,13 @@
         v.forEach((ass, i) => {
           const x = i % 2 ? 110 : E; if (!(i % 2)) y += 18;
           if (!ass) { y += 9; return }
-          const [n, papel] = ass;
-          pdf.setDrawColor(...INK); pdf.line(x, y, x + 80, y); fonte(9.5, 'bold'); pdf.text(pdf.splitTextToSize(txt(n), 80)[0], x, y + 4.5); fonte(8.5, 'normal', MUT); pdf.text(txt(papel), x, y + 8.5);
-          if (i % 2 || i === v.length - 1) y += 9;
+          const [n, papel, cpf] = ass;
+          pdf.setDrawColor(...INK); pdf.line(x, y, x + 80, y); fonte(9.5, 'bold'); pdf.text(pdf.splitTextToSize(txt(n), 80)[0], x, y + 4.5); fonte(8.5, 'normal', MUT); pdf.text(txt(papel), x, y + 8.5); if (cpf) pdf.text(txt(cpf), x, y + 12.5);
+          if (i % 2 || i === v.length - 1) y += v.some(z => z && z[2]) ? 13 : 9;
         });
       }
     }
-    const pg = pdf.getNumberOfPages(), ct = [a.razao || 'Orvyn', a.documento && 'CNPJ ' + a.documento, a.email || 'agencia.orvyn@gmail.com', a.tel].filter(Boolean).join('  ·  ');
+    const pg = pdf.getNumberOfPages(), ct = [nomeEmpresa(a), a.documento && 'CNPJ ' + a.documento, a.email || 'agencia.orvyn@gmail.com', a.tel].filter(Boolean).join('  ·  ');
     for (let i = 1; i <= pg; i++) {
       pdf.setPage(i);
       if (d.exemplo) { pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({ opacity: .16 })); fonte(84, 'bold', ROXO); pdf.text('EXEMPLO', 52, 218, { angle: 50 }); pdf.restoreGraphicsState() }
@@ -422,7 +479,7 @@
   };
   const nomeArq = d => semAcento(`${d.numero || TIPOS[d.tipo].sigla} ${d.cliNome || ''}`).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
   window.ORVYN_DOCS = {
-    TIPOS, PADROES, TODAS, totProp, forma, taxaDe, totalDe, chaveOk, exemplo, montar, extenso, pixCopiaECola, brl, nomeArq,
+    TIPOS, PADROES, ASAAS, encargos, TODAS, totProp, forma, taxaDe, totalDe, chaveOk, exemplo, montar, extenso, pixCopiaECola, brl, nomeArq,
     baixar: async d => (await gerar(d)).save(nomeArq(d)),
     arquivo: async d => new File([(await gerar(d)).output('blob')], nomeArq(d), { type: 'application/pdf' })
   };
