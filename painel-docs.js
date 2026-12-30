@@ -141,14 +141,14 @@
       ['finalidade', 'Onde poderá ser usado', 'area', 'Site, portfólio e redes sociais da Orvyn'],
       ['vigencia', 'Validade', 'texto', '5 anos'], ['responsavel', 'Responsável legal, com CPF (só se a pessoa for menor de idade)', 'texto', '']] },
     entrega: { nome: 'Termo de entrega', sigla: 'ENT', ico: 'package', desc: 'Cliente confirma que recebeu', campos: [
-      ['servico', 'Projeto entregue *', 'area', ''], ['entregas', 'Itens entregues (um por linha)', 'area', ''],
+      ['servico', 'Projeto entregue *', 'area', ''], ['contratoRef', 'Contrato relacionado (número)', 'texto', ''], ['entregas', 'Itens entregues (um por linha)', 'area', ''],
       ['link', 'Endereço do site ou da pasta', 'texto', ''], ['garantia', 'Garantia de correção (dias)', 'numero', '@garantia'], ['extra', 'Observações ou pendências (uma por linha)', 'area', '']] },
     cancelamento: { nome: 'Termo de cancelamento', sigla: 'CAN', ico: 'ban', desc: 'Encerra o contrato e acerta valores', campos: [
-      ['servico', 'Projeto ou contrato cancelado *', 'area', ''], ['motivo', 'Motivo', 'texto', ''], ['pedidoPor', 'Quem pediu', 'opcao', 'cliente', { cliente: 'Cliente', orvyn: 'Orvyn', acordo: 'Os dois, em acordo' }],
+      ['servico', 'Projeto ou contrato cancelado *', 'area', ''], ['contratoRef', 'Contrato relacionado (número)', 'texto', ''], ['motivo', 'Motivo', 'texto', ''], ['pedidoPor', 'Quem pediu', 'opcao', 'cliente', { cliente: 'Cliente', orvyn: 'Orvyn', acordo: 'Os dois, em acordo' }],
       ['pago', 'Já pago pelo cliente (R$)', 'valor', ''], ['devolver', 'A Orvyn devolve (R$)', 'valor', ''], ['receber', 'O cliente ainda paga (R$)', 'valor', ''],
       ['prazoDias', 'Prazo do acerto (dias)', 'numero', '10'], ['entregas', 'O que fica com o cliente (um item por linha)', 'area', '']] },
     privacidade: { nome: 'Termo de privacidade', sigla: 'LGPD', ico: 'lock', desc: 'Como tratamos os dados do cliente', campos: [
-      ['servico', 'Projeto *', 'area', ''], ['dados', 'Dados que a Orvyn vai acessar', 'area', 'Nome, telefone, e-mail e mensagens enviadas pelos usuários do site ou sistema'],
+      ['servico', 'Projeto *', 'area', ''], ['contratoRef', 'Contrato relacionado (número)', 'texto', ''], ['dados', 'Dados que a Orvyn vai acessar', 'area', 'Nome, telefone, e-mail e mensagens enviadas pelos usuários do site ou sistema'],
       ['prazoDias', 'Prazo para apagar após o fim do serviço (dias)', 'numero', '30']] },
     cobranca: { nome: 'Cobrança', sigla: 'COB', ico: 'banknote', desc: 'Pix, dinheiro, cartão ou boleto', campos: [
       ['servico', 'Referente a *', 'area', ''], ['valor', 'Valor (R$) *', 'valor', ''], ['vencimento', 'Vencimento *', 'data', ''],
@@ -208,7 +208,7 @@
         ['h', 'Entradas'], r.listaE.length ? tab(r.listaE) : ['p', 'Nenhuma entrada neste mês.'], ['h', 'Saídas'], r.listaS.length ? tab(r.listaS) : ['p', 'Nenhuma saída neste mês.'],
         ['nota', 'Resumo interno, feito com os lançamentos do Financeiro. Não substitui a contabilidade.']] };
     },
-    /* contrato completo (modelo 2). Os contratos emitidos antes dele continuam saindo com o texto original. */
+    /* contrato modelo 2, só para os já emitidos: os novos usam o modelo 3, em FORMAIS */
     contrato(d, a) {
       if (d.modelo !== 2) return MODELOS.contratoAntigo(d, a);
       const valor = num(d.valor), mens = num(d.mensalidade), ent = Math.min(100, Math.max(0, num(d.entrada))), vEnt = Math.round(valor * ent) / 100, itens = linhas(d.entregas), opc = linhas(d.opcionais), extra = linhas(d.extra), prazo = Math.max(1, num(d.prazoDias) || 30), parc = Math.max(1, Math.floor(num(d.parcelas)) || 1);
@@ -342,28 +342,177 @@
         ['p', 'Pagamento confirmado. Com este recibo, damos quitação do valor acima. Obrigado pela confiança! Este documento não substitui a nota fiscal.'], fecho(d), ['ass', so.length ? so.map(s => [ou(s.nome, 'Orvyn'), pelaOrvyn(d)]) : [['Orvyn', '']]]] };
     }
   };
+  /* ---------- modelos formais (modelo 3): contrato e termos ----------
+     Documentos emitidos antes (sem modelo, ou com modelo 2) continuam saindo com o texto da época. */
+  const doc2 = v => String(v || '').replace(/\D/g, '').length > 11 ? 'CNPJ' : 'CPF';
+  const qualificaSocio = s => `${ou(s.nome)}, inscrito(a) no CPF sob o nº ${ou(s.cpf, '___________________')}` + ([s.endereco, s.cidade].filter(Boolean).length ? `, com endereço em ${[s.endereco, s.cidade].filter(Boolean).join(', ')}` : '');
+  const partesFormais = (d, a) => {
+    const so = ((d.ctx || {}).socios || []), contato = [a.email || 'agencia.orvyn@gmail.com', a.tel].filter(Boolean).join(' · '), pj = d.cliTipo === 'pj' || (!d.cliTipo && doc2(d.cliDoc) === 'CNPJ');
+    const end = `com ${pj ? 'sede' : 'endereço'} em ${ou(d.cliEnd)}`;
+    return ['kv', [
+      ['CONTRATADA', a.documento
+        ? `${nomeEmpresa(a)}, inscrita no CNPJ sob o nº ${a.documento}` + (a.endereco ? `, com sede em ${[a.endereco, a.cidade].filter(Boolean).join(', ')}` : '') + (so.length ? `, neste ato representada por ${so.map(qualificaSocio).join('; e por ')}` : '') + ', doravante denominada ORVYN.'
+        : `${so.map(qualificaSocio).join('; e ') || 'Orvyn'}, que atua${so.length > 1 ? 'm' : ''} sob o nome comercial ${a.fantasia || 'Orvyn'}, doravante denominad${so.length > 1 ? 'os, em conjunto,' : 'a'} ORVYN.`],
+      ['Contato', contato],
+      ['CONTRATANTE', pj
+        ? `${ou(d.cliNome)}, pessoa jurídica inscrita no CNPJ sob o nº ${ou(d.cliDoc, '___________________')}, ${end}` + (d.cliRep ? `, neste ato representada por ${d.cliRep}` : '') + ', doravante denominada CONTRATANTE.'
+        : `${ou(d.cliNome)}, pessoa física inscrita no CPF sob o nº ${ou(d.cliDoc, '___________________')}, ${end}, doravante denominada CONTRATANTE.`],
+      ...([d.cliEmail, d.cliTel].some(Boolean) ? [['Contato', [d.cliEmail, d.cliTel].filter(Boolean).join(' · ')]] : [])]];
+  };
+  /* [título, [parágrafos]] vira "CLÁUSULA 1ª – ...", com itens 1.1, 1.2 e alíneas a), b) */
+  const clausulas = c => c.flatMap(([t, ps], i) => { let n = 0; return [['h', `CLÁUSULA ${i + 1}ª – ${t.toUpperCase()}`], ...ps.map(p => Array.isArray(p) ? ['alineas', p] : p.tab ? ['tab', p.tab] : ['p', `${i + 1}.${++n}. ${p}`])] });
+  const foroFormal = a => `Fica eleito o foro ${a.foro ? `da comarca de ${a.foro}` : 'do domicílio da CONTRATANTE'} para dirimir as questões oriundas deste instrumento` + (a.foro ? ', ressalvado o direito da CONTRATANTE, quando consumidora, de optar pelo foro do seu domicílio.' : '.');
+  const ELETRONICA = 'As partes reconhecem a validade da assinatura eletrônica deste instrumento, nos termos do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001, com a mesma força da assinatura em papel.';
+  const vinculo = d => d.contratoRef ? `, vinculado ao contrato nº ${d.contratoRef}` : '';
+  const FORMAIS = {
+    contrato(d, a) {
+      const valor = num(d.valor), mens = num(d.mensalidade), ent = Math.min(100, Math.max(0, num(d.entrada))), vEnt = Math.round(valor * ent) / 100, itens = linhas(d.entregas), opc = linhas(d.opcionais), extra = linhas(d.extra), prazo = Math.max(1, num(d.prazoDias) || 30), parc = Math.max(1, Math.floor(num(d.parcelas)) || 1), taxas = (d.ctx || {}).taxas;
+      const dia = n => { const t = new Date((d.data || '2026-01-01') + 'T12:00:00'); t.setDate(t.getDate() + Math.round(n)); return `${String(t.getDate()).padStart(2, '0')}/${String(t.getMonth() + 1).padStart(2, '0')}/${t.getFullYear()}` };
+      const crono = { cols: [['Etapa', 14], ['Descrição', 92], ['Responsável', 34], ['Previsão', 30]], rows: [['Assinatura e pagamento da entrada', 'Ambas'], ['Envio de briefing, textos, imagens e acessos', 'CONTRATANTE'], ['Planejamento e protótipo', 'ORVYN'], ['Desenvolvimento', 'ORVYN'], ['Apresentação da primeira versão', 'Ambas'], ['Ajustes dentro das rodadas incluídas', 'Ambas'], ['Testes finais e homologação', 'Ambas'], ['Publicação e entrega final', 'ORVYN']].map(([t, r], i) => [String(i + 1), t, r, dia(prazo * i / 7)]) };
+      const lista = planosDe(d), esc1 = lista.find(p => p[0] === d.planoEscolhido);
+      const planos = mens ? { cols: [['Plano', 30], ['Período', 30], ['Desconto', 26], ['Pagamento', 84]], marca: lista.indexOf(esc1), rows: linhasPlanos(lista, mens, d.planoEscolhido) } : null;
+      const pagto = !valor ? '' : ent > 0 && ent < 100 ? `${brl(vEnt)} de entrada (${ent}%) e ${brl(valor - vEnt)} após a aprovação final` : ent >= 100 ? 'À vista, antes do início' : 'Integral, após a aprovação final';
+      const c = [
+        ['Das definições', ['Para os fins deste contrato, considera-se:', [
+          'Projeto: o conjunto de serviços e entregas descrito na cláusula 2ª e no Anexo I.', 'Homologação: a etapa em que a CONTRATANTE testa o Projeto e o aprova ou aponta divergências.', 'Rodada de ajustes: o conjunto de alterações solicitado de uma só vez, dentro do escopo contratado.',
+          'Serviço adicional: toda demanda não prevista no Anexo I.', 'Serviços de terceiros: domínio, hospedagem, licenças, meios de pagamento, redes sociais e demais recursos fornecidos por outras empresas.']]],
+        ['Do objeto', [`O presente contrato tem por objeto a prestação, pela ORVYN à CONTRATANTE, do seguinte serviço ("Projeto"): ${ou(d.servico)}`, 'O escopo e o cronograma constam do Anexo I, e a composição dos valores, do Anexo II. Ambos integram este contrato para todos os efeitos.', 'O que não estiver expressamente previsto neste contrato ou em seus anexos será tratado como serviço adicional.']],
+        ['Do escopo', ['Integram o Projeto, no que for aplicável ao serviço contratado:', ['Planejamento: levantamento das necessidades, definição da estrutura e da identidade visual, conforme o briefing aprovado.', 'Criação: elaboração do layout e desenvolvimento das telas, peças e funções descritas no Anexo I, com funcionamento em celular, tablet e computador, quando se tratar de site ou sistema.', 'Otimização para buscadores: títulos, descrições e estrutura adequados. A posição nos resultados depende de terceiros e não é garantida.', 'Entrega: testes, publicação com certificado de segurança (HTTPS), quando houver publicação, e orientação básica de uso.']]],
+        ['Dos serviços adicionais', ['Os serviços adicionais serão solicitados por escrito. A ORVYN informará o valor e o prazo, e a execução só terá início após a aprovação expressa da CONTRATANTE.', ...(num(d.avulsa) ? [`Cada alteração avulsa terá o custo de ${valorExt(d.avulsa)} por solicitação.`] : []), ...(opc.length ? ['Não estão incluídos no valor contratado e dependem de orçamento próprio:', opc] : [])]],
+        ['Do prazo de execução', [`O prazo estimado para a execução é de ${prazo} dias corridos, contados da confirmação do pagamento da entrada, quando houver, e do recebimento de todos os materiais necessários, conforme o cronograma do Anexo I.`, 'O prazo será prorrogado, por período equivalente, nas hipóteses de:', ['atraso da CONTRATANTE no envio de materiais, acessos, informações ou aprovações;', 'contratação de serviço adicional;', 'falha ou indisponibilidade de serviços de terceiros;', 'caso fortuito ou força maior.']]],
+        ['Do preço e das condições de pagamento', [
+          ...(valor ? [`Pela execução do Projeto, a CONTRATANTE pagará à ORVYN o valor de ${valorExt(valor)}` + (ent > 0 && ent < 100 ? `, sendo ${valorExt(vEnt)} a título de entrada (${ent}%), antes do início dos trabalhos, e ${valorExt(valor - vEnt)} após a aprovação final e antes da publicação.` : ent >= 100 ? ', à vista, antes do início dos trabalhos.' : ', após a aprovação final e antes da publicação.')] : []),
+          `São aceitas as seguintes formas de pagamento: ${ou(d.pagamento, TODAS)}.` + (parc > 1 ? ` O valor poderá ser dividido em até ${parc} vezes, sem acréscimo da ORVYN.` : '') + (num(d.parcJuros) > 1 ? ` No cartão, admite-se o parcelamento em até ${num(d.parcJuros)} vezes, com o acréscimo das taxas de pagamento.` : ''),
+          ...((d.ctx || {}).pix?.chave ? [`Os pagamentos por Pix serão feitos exclusivamente para a chave da ORVYN: ${d.ctx.pix.chave}, em nome de ${d.ctx.pix.titular}. Pagamentos feitos a outra chave não serão reconhecidos, salvo confirmação prévia da ORVYN pelos contatos deste contrato.`] : []),
+          ...(taxas && d.status !== 'assinado' && (valor || mens) ? ['Os valores em cada forma de pagamento, conforme as taxas vigentes na data deste contrato, são:', { tab: tabelaValores(taxas, valor, mens) }] : []),
+          ...(fraseMensal(d, mens) ? [fraseMensal(d, mens)] : []),
+          'Os trabalhos terão início após a confirmação do pagamento da entrada, quando houver, salvo ajuste diverso por escrito.']],
+        taxas ? clausulaTaxas(taxas, 'CONTRATANTE') :
+        ['Da taxa da maquininha', [`Nos pagamentos com cartão, de crédito ou de débito, a taxa da maquininha é cobrada da CONTRATANTE e somada ao valor de cada pagamento.${num(a.taxa) ? ` Na data deste contrato, a taxa é de ${String(a.taxa).replace('.', ',')}%.` : ''}`, 'A ORVYN informará a taxa e o valor total antes da cobrança. Nos pagamentos por Pix, dinheiro ou boleto, essa taxa não é cobrada.']],
+        ['Do atraso no pagamento', [`O atraso no pagamento de qualquer parcela sujeitará a CONTRATANTE a multa de ${ou(a.multa)}% sobre o valor vencido, juros de mora de ${ou(a.juros)}% ao mês, proporcionais aos dias de atraso, e correção monetária pelo IPCA.`, 'Persistindo o atraso por mais de 15 dias, a ORVYN poderá suspender os serviços ou bloquear o sistema até a regularização, mediante aviso prévio e por escrito à CONTRATANTE.', 'A suspensão por falta de pagamento não caracteriza descumprimento contratual da ORVYN e prorroga os prazos pelo período correspondente.']],
+        ...(mens ? [['Do plano mensal', [`A manutenção, a hospedagem e o suporte contínuo serão remunerados pelo valor de ${valorExt(mens)} por mês, com vencimento todo dia ${ou(d.diaVenc, '10')}. ${esc1 ? `A CONTRATANTE optou pelo PLANO ${esc1[0].toUpperCase()}, em destaque a seguir: ${precoPlano(esc1, mens)}.` : 'A CONTRATANTE poderá optar por um dos seguintes planos:'}`, { tab: planos }, 'O plano será renovado ao fim de cada período, nas mesmas condições, se nenhuma das partes manifestar o contrário com antecedência de 15 dias.', 'O valor poderá ser reajustado a cada 12 meses pela variação do IPCA, mediante aviso com 30 dias de antecedência.', 'Cancelado antes do fim um plano pago antecipadamente, a ORVYN devolverá o valor dos meses não utilizados. Os meses utilizados serão recalculados pelo valor mensal, sem o desconto.']]] : []),
+        ['Das rodadas de ajustes', [`Estão incluídas até ${ou(d.revisoes, '2')} rodadas de ajustes por etapa, desde que dentro do escopo contratado.`, 'Rodadas excedentes e mudanças em etapas já aprovadas serão orçadas como serviço adicional.']],
+        ['Das obrigações da contratante', ['São obrigações da CONTRATANTE:', ['fornecer textos, imagens, logotipos, acessos e informações em tempo hábil;', 'assegurar que detém os direitos de uso sobre os materiais que enviar, respondendo por eles perante terceiros;', 'analisar e aprovar as etapas dentro do cronograma, indicando uma pessoa responsável;', 'efetuar os pagamentos nos valores e nas datas ajustados;', 'não utilizar o Projeto para fins ilícitos;', 'manter ativos os acessos e os serviços que estiverem em seu nome.']]],
+        ['Das obrigações da Orvyn', ['São obrigações da ORVYN:', ['executar os serviços com zelo, diligência e boa técnica;', 'informar o andamento e submeter as etapas à aprovação da CONTRATANTE;', 'adotar práticas de segurança adequadas, ciente a CONTRATANTE de que nenhum sistema é totalmente livre de riscos;', 'testar o Projeto antes da entrega e orientar o seu uso;', 'comunicar prontamente os fatos que afetem prazo, custo ou funcionamento;', 'guardar sigilo sobre as informações da CONTRATANTE.']]],
+        ['Da homologação e da entrega', [`Concluído o desenvolvimento, a CONTRATANTE terá o prazo de ${ou(d.homologa, '30')} dias úteis para testar o Projeto e apontar, por escrito, as divergências em relação ao contratado. A ORVYN informará esse prazo ao enviar o Projeto para homologação.`, 'As divergências procedentes serão corrigidas sem custo e não serão computadas como rodada de ajustes.', 'Decorrido o prazo sem manifestação, o Projeto será considerado aprovado para fins de publicação e cobrança do saldo, sem prejuízo da garantia.', 'A entrega poderá ser formalizada por termo próprio ou por mensagem escrita.']],
+        ['Da propriedade intelectual', ['Até a quitação integral, os direitos sobre o que for criado permanecerão com a ORVYN. Após a quitação, os direitos patrimoniais sobre o que foi criado especificamente para o Projeto serão transferidos à CONTRATANTE, em caráter definitivo, nos termos das Leis nº 9.609/1998 e nº 9.610/1998.', 'Bibliotecas, ferramentas de terceiros e códigos de uso geral permanecem com seus autores e sujeitos às respectivas licenças. A ORVYN poderá reutilizar códigos genéricos, vedado o uso de informações ou da identidade visual da CONTRATANTE.', 'A ORVYN poderá incluir crédito discreto no rodapé do Projeto, salvo oposição escrita da CONTRATANTE.',
+          d.portfolio === 'nao' ? 'A CONTRATANTE não autoriza a exibição do trabalho no portfólio da ORVYN.' : 'A CONTRATANTE autoriza a ORVYN a exibir o trabalho em seu portfólio, site e redes sociais, resguardadas as informações sigilosas. O uso da imagem de pessoas depende de termo próprio.']],
+        ['Da manutenção e do suporte', [`Pelo período de ${ou(d.manutDias, '30')} dias após a publicação, pequenas trocas de texto e imagem serão feitas sem custo. Novas páginas e funções não estão incluídas.`, 'Domínio, hospedagem paga, licenças e outros serviços de terceiros só estarão incluídos se constarem do Anexo I ou do plano mensal.', 'O suporte será prestado por WhatsApp, em horário comercial, com resposta em até 1 dia útil.']],
+        ['Da garantia', [`A ORVYN corrigirá, sem custo, os defeitos do que produziu, pelo prazo de ${ou(a.garantia)} dias contados da entrega, sem prejuízo dos direitos previstos em lei.`, 'A garantia não abrange:', ['mau uso ou alterações feitas pela CONTRATANTE ou por terceiros;', 'falhas de serviços de terceiros;', 'resultados de vendas, de visitas ou de posição em buscadores.']]],
+        ['Da confidencialidade', ['As partes manterão sigilo sobre dados comerciais, financeiros e técnicos, senhas e informações de clientes a que tiverem acesso, durante a vigência deste contrato e por 2 anos após o seu término.', 'Não se consideram sigilosas as informações públicas, as já conhecidas antes da contratação e aquelas cuja divulgação for exigida por lei ou por ordem de autoridade.', 'Os dados pessoais permanecerão protegidos enquanto a legislação exigir.']],
+        ['Da proteção de dados pessoais', ['As partes cumprirão a Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais, LGPD).', 'Quando o Projeto coletar dados de usuários, a CONTRATANTE atuará como controladora e a ORVYN, como operadora, tratando os dados conforme as instruções da CONTRATANTE e apenas para a execução deste contrato.', 'A ORVYN adotará medidas técnicas e administrativas de segurança e comunicará à CONTRATANTE, sem demora injustificada, os incidentes que envolvam esses dados.', 'Os dados da própria CONTRATANTE serão usados para a execução deste contrato, para as cobranças e para o cumprimento de obrigações legais.']],
+        ['Da vigência e da rescisão', ['Este contrato vigora da data da assinatura até a entrega final e, havendo plano mensal, enquanto o plano estiver ativo.', 'Se a contratação tiver ocorrido a distância e a CONTRATANTE for consumidora, ela poderá desistir em até 7 dias da assinatura, com a devolução dos valores pagos, nos termos do art. 49 do Código de Defesa do Consumidor.',
+          'Fora dessa hipótese, se a CONTRATANTE desistir, pagará o que já tiver sido executado, conforme as etapas concluídas. A entrada será utilizada nesse acerto: o excedente será devolvido e a diferença, cobrada.', 'Se a ORVYN desistir ou descumprir o contrato, devolverá o valor das etapas não executadas ou entregues em desacordo com o contratado.', 'Qualquer das partes poderá rescindir este contrato se a outra não sanar um descumprimento em até 10 dias após ser notificada por escrito.', ...(mens ? [`O plano mensal poderá ser cancelado a qualquer momento, com aviso prévio de ${ou(a.aviso)} dias, sem multa.`] : []), 'No encerramento, a ORVYN entregará, em até 15 dias, os arquivos e acessos já pagos.']],
+        ['Da multa por descumprimento', ['A parte que descumprir este contrato e não sanar a falha no prazo da notificação pagará à outra multa de 10% sobre o valor do Projeto.', 'A multa não se acumula com os encargos por atraso de pagamento sobre o mesmo fato e não se aplica à desistência prevista na cláusula anterior.']],
+        ['Da responsabilidade', ['A ORVYN responderá pelos danos que causar por dolo ou culpa na execução dos serviços. Quando a lei permitir, a indenização ficará limitada ao valor pago pela CONTRATANTE nos 12 meses anteriores ao fato. Esse limite não se aplica aos casos de dolo ou culpa grave nem aos direitos do consumidor.', 'A ORVYN não responde por falhas de serviços de terceiros que não estejam sob o seu controle.', 'Nenhuma das partes responderá por atraso ou descumprimento decorrente de caso fortuito ou força maior (art. 393 do Código Civil), desde que comunique a outra em até 5 dias úteis.']],
+        ['Da autonomia das partes', ['A prestação dos serviços é autônoma e não gera vínculo de emprego, sociedade ou representação entre as partes.', 'A ORVYN poderá contratar terceiros para etapas específicas, permanecendo responsável pelo resultado.', 'Nenhuma das partes poderá ceder este contrato sem autorização escrita da outra.']],
+        ['Das comunicações', ['Avisos, solicitações e aprovações serão válidos quando feitos por escrito, pelo e-mail ou WhatsApp indicado neste contrato.', 'Cada parte deverá informar à outra a alteração de seus contatos.']],
+        ...(extra.length ? [['Das condições específicas', extra]] : []),
+        ['Das disposições gerais', ['Este contrato e seus anexos representam o acordo integral entre as partes e só poderão ser alterados por escrito, com a concordância de ambas.', 'Havendo divergência entre o quadro-resumo e as cláusulas, prevalecerão as cláusulas.', 'A nulidade de uma cláusula não prejudica as demais. A tolerância quanto a um descumprimento não implica renúncia nem alteração do contrato.', ELETRONICA]],
+        ['Da solução de conflitos e do foro', ['As partes buscarão resolver os conflitos por negociação ou mediação, pelo prazo de até 15 dias, antes de recorrer ao Poder Judiciário.', foroFormal(a)]]
+      ];
+      return { titulo: 'Contrato de prestação de serviços', blocos: [['h', 'IDENTIFICAÇÃO DAS PARTES'], partesFormais(d, a),
+        ['h', 'QUADRO-RESUMO'], ['tab', { cols: [['Condição', 52], ['O que foi contratado', 118]], rows: [['Serviço', ou(d.servico)], ...(valor ? [['Valor do Projeto', brl(valor)], ['Pagamento do Projeto', pagto]] : []), ...(mens ? [['Plano mensal', `${brl(mens)} por mês, com vencimento todo dia ${ou(d.diaVenc, '10')}${esc1 && esc1[1] > 1 ? `. Plano ${esc1[0].toLowerCase()}: ${precoPlano(esc1, mens)}` : ''}`]] : []), ['Prazo de execução', `${prazo} dias corridos`], ['Ajustes incluídos', `${ou(d.revisoes, '2')} rodadas por etapa`], ['Prazo de homologação', `${ou(d.homologa, '30')} dias úteis`], ['Garantia', `${ou(a.garantia)} dias após a entrega`]] }],
+        ['p', 'As partes acima identificadas celebram o presente Contrato de Prestação de Serviços, regido pelo Código Civil (Lei nº 10.406/2002) e, quando aplicável, pelo Código de Defesa do Consumidor (Lei nº 8.078/1990), mediante as cláusulas e condições seguintes.'],
+        ...clausulas(c),
+        ['p', 'E, por estarem de acordo com todas as cláusulas, as partes assinam este contrato, em conjunto com as testemunhas, para que produza seus efeitos legais.'], fecho(d), assinaturas(d, true, 'CONTRATANTE'),
+        ['folha'], ['h', 'ANEXO I – ESCOPO E CRONOGRAMA'], ['p', `Projeto: ${ou(d.servico)}`], ...(itens.length ? [['p', 'Itens incluídos:'], ['alineas', itens.map(i => i.split('=')[0].trim())]] : []), ['p', `Cronograma estimado em ${prazo} dias corridos, a partir de ${dataBR(d.data)}. As datas serão ajustadas se houver atraso no pagamento da entrada ou no envio dos materiais.`], ['tab', crono],
+        ['h', 'ANEXO II – COMPOSIÇÃO DOS VALORES'], ['tab', { cols: [['Item', 96], ['Situação', 38], ['Valor', 36]], rows: [['Projeto, conforme o Anexo I', 'Incluso', valor ? brl(valor) : 'A combinar'], ...itens.map(i => { const [n, v] = i.split('='); const p = precoBR(v); return [n.trim(), 'Incluso', p ? brl(p) : 'No valor do Projeto'] }), ...opc.map(i => [i, 'Não incluso', 'Sob orçamento']), ...(mens ? [[`Plano ${esc1 ? esc1[0].toLowerCase() : 'mensal'} de manutenção, hospedagem e suporte`, 'Contratado', esc1 && esc1[1] > 1 ? `${brl(mens * esc1[1] * (1 - esc1[2] / 100))} a cada ${esc1[1]} meses` : brl(mens) + '/mês']] : [])] }],
+        ['p', `Formas de pagamento: ${ou(d.pagamento, TODAS)}.` + (taxas ? ' No cartão e no boleto, as taxas do Asaas seguem a tabela deste contrato.' : ' No cartão, a taxa da maquininha é somada ao valor.')]] };
+    },
+    imagem(d, a) {
+      const c = [
+        ['Do objeto', [`A CONTRATANTE autoriza a ORVYN, de forma gratuita e não exclusiva, a utilizar: ${ou(d.servico)}`, `A autorização abrange a captação, a reprodução, a edição e a publicação do material, nos termos deste instrumento${vinculo(d)}.`]],
+        ['Da finalidade e dos meios', [`O uso é permitido em: ${ou(d.finalidade)}`, 'A ORVYN poderá ajustar corte, cor, legenda, trilha e duração, sem alterar o sentido do material.']],
+        ['Das restrições', ['É vedado à ORVYN:', ['associar o material a conteúdo ofensivo, político ou religioso;', 'vender, licenciar ou ceder a imagem a terceiros;', 'utilizar o material de forma que atinja a honra, a boa fama ou a respeitabilidade da pessoa retratada.']]],
+        ['Da gratuidade', ['A autorização é concedida a título gratuito, nada sendo devido pela ORVYN, a qualquer título, pelo uso feito nos limites deste termo.']],
+        ['Do prazo', [`A autorização vigora por ${ou(d.vigencia, '____')}, contados da assinatura.`, 'Encerrado o prazo, a ORVYN deixará de fazer novas publicações com o material.']],
+        ['Da revogação', ['A autorização pode ser revogada a qualquer momento, por escrito e sem custo. A ORVYN retirará o material dos seus canais digitais em até 15 dias.', 'A revogação não alcança publicações feitas por terceiros nem materiais já impressos.']],
+        ['Da proteção de dados pessoais', ['Imagem, voz e nome são dados pessoais e serão tratados conforme a Lei nº 13.709/2018 (LGPD), apenas para as finalidades deste termo.', 'A pessoa retratada pode pedir acesso, correção ou eliminação dos seus dados pelos contatos da ORVYN indicados neste termo.']],
+        ['Dos menores de idade', ['Quando a pessoa retratada for menor de idade, este termo só terá validade com a assinatura do responsável legal.']],
+        ['Das disposições finais', ['Quem assina declara ter poderes para conceder esta autorização e, se houver outras pessoas no material, ter obtido o consentimento delas.', ELETRONICA, foroFormal(a)]]
+      ];
+      return { titulo: 'Termo de autorização de uso de imagem, voz e nome', blocos: [['h', 'IDENTIFICAÇÃO DAS PARTES'], partesFormais(d, a), ...(d.responsavel ? [['kv', [['Responsável', d.responsavel]]]] : []),
+        ['p', 'Pelo presente instrumento, com fundamento no art. 20 do Código Civil e na Lei nº 13.709/2018 (LGPD), a CONTRATANTE concede a autorização abaixo, de forma livre e informada.'], ...clausulas(c),
+        ['p', 'Por estarem de acordo, as partes assinam este termo.'], fecho(d), ['ass', [...assinaturas(d, false, 'CONTRATANTE')[1], ...(d.responsavel ? [[d.responsavel, 'RESPONSÁVEL LEGAL']] : [])]]] };
+    },
+    entrega(d, a) {
+      const itens = linhas(d.entregas), obs = linhas(d.extra);
+      const c = [
+        ['Da entrega', [`Em ${dataLonga(d.data)}, a ORVYN entregou à CONTRATANTE o seguinte projeto${vinculo(d)}: ${ou(d.servico)}`, ...(itens.length ? ['Integram esta entrega:', itens] : []), ...(d.link ? [`Endereço de acesso: ${d.link}`] : [])]],
+        ['Do aceite', ['A CONTRATANTE declara que recebeu e conferiu os itens descritos e que eles correspondem ao que foi contratado' + (obs.length ? ', com as seguintes observações ou pendências:' : ', sem ressalvas.'), ...(obs.length ? [obs] : []), 'O aceite não afasta a garantia nem os direitos previstos em lei.']],
+        ['Da garantia', [`A ORVYN corrigirá, sem custo, os defeitos do que produziu, pelo prazo de ${ou(d.garantia, '90')} dias contados desta data.`, 'A garantia não abrange:', ['novas funções e mudanças de conteúdo;', 'alterações feitas pela CONTRATANTE ou por terceiros;', 'falhas de serviços de terceiros, como domínio, hospedagem e meios de pagamento.']]],
+        ['Dos acessos e da segurança', ['Recomenda-se que a CONTRATANTE troque as senhas recebidas e mantenha cópia dos arquivos entregues.', 'A guarda dos acessos passa a ser responsabilidade da CONTRATANTE, salvo quando houver contrato de manutenção vigente.']],
+        ['Do suporte e das novas demandas', ['O suporte após a entrega segue o previsto no contrato entre as partes.', 'Novas páginas, funções ou peças serão tratadas como serviço adicional, mediante orçamento aprovado.']],
+        ['Das disposições finais', ['Este termo não altera as demais condições do contrato, inclusive quanto a valores ainda não pagos.', ELETRONICA]]
+      ];
+      return { titulo: 'Termo de entrega e aceite', blocos: [['h', 'IDENTIFICAÇÃO DAS PARTES'], partesFormais(d, a), ['p', 'Pelo presente instrumento, as partes formalizam a entrega e o aceite do projeto, nas condições seguintes.'], ...clausulas(c), ['p', 'Por estarem de acordo, as partes assinam este termo.'], fecho(d), assinaturas(d, false, 'CONTRATANTE')] };
+    },
+    cancelamento(d, a) {
+      const quem = { cliente: 'pela CONTRATANTE', orvyn: 'pela ORVYN', acordo: 'por ambas as partes, de comum acordo' }[d.pedidoPor] || 'pelas partes', itens = linhas(d.entregas), pago = num(d.pago), dev = num(d.devolver), rec = num(d.receber), pz = ou(d.prazoDias, '10');
+      const c = [
+        ['Do cancelamento', [`Fica encerrada, a partir de ${dataLonga(d.data)}, a prestação do seguinte serviço${vinculo(d)}: ${ou(d.servico)}`, `O encerramento foi solicitado ${quem}.` + (d.motivo ? ` Motivo informado: ${d.motivo}` : ''), 'A partir dessa data, cessam as obrigações de execução e de pagamento de novos períodos, ressalvado o disposto neste termo.']],
+        ['Do acerto de valores', ['As partes reconhecem os seguintes valores:', { tab: { cols: [['Descrição', 120], ['Valor', 50]], rows: [['Já pago pela CONTRATANTE', brl(pago)], ['A devolver pela ORVYN', brl(dev)], ['A pagar pela CONTRATANTE', brl(rec)]] } }, dev || rec ? `Os valores a acertar serão pagos em até ${pz} dias contados desta data.` : 'Não há valores a devolver nem a pagar.']],
+        ['Dos materiais e dos acessos', [...(itens.length ? ['Permanecem com a CONTRATANTE:', itens] : ['Não há materiais a entregar.']), 'Cada parte devolverá ou eliminará os acessos e as informações sigilosas da outra.', 'Os direitos sobre o que foi criado seguem o previsto no contrato, conforme as etapas efetivamente pagas.']],
+        ['Da confidencialidade e dos dados pessoais', ['Os deveres de sigilo e de proteção de dados pessoais (Lei nº 13.709/2018) permanecem em vigor após o encerramento.']],
+        ['Da quitação', [dev || rec ? 'Cumprido integralmente o acerto previsto na cláusula 2ª, as partes darão entre si quitação dos valores relativos a este serviço.' : 'As partes declaram não haver valores pendentes relativos a este serviço e dão entre si a correspondente quitação.', 'A quitação não afasta os direitos que a lei considera irrenunciáveis.']],
+        ['Das disposições finais', [ELETRONICA, foroFormal(a)]]
+      ];
+      return { titulo: 'Termo de cancelamento e acerto', blocos: [['h', 'IDENTIFICAÇÃO DAS PARTES'], partesFormais(d, a), ['p', 'Pelo presente instrumento, as partes formalizam o encerramento da prestação de serviços, nas condições seguintes.'], ...clausulas(c), ['p', 'Por estarem de acordo, as partes assinam este termo.'], fecho(d), assinaturas(d, false, 'CONTRATANTE')] };
+    },
+    privacidade(d, a) {
+      const c = [
+        ['Do objeto', [`Este termo disciplina o tratamento de dados pessoais pela ORVYN na prestação do seguinte serviço${vinculo(d)}: ${ou(d.servico)}`]],
+        ['Dos papéis das partes', ['A CONTRATANTE, na condição de controladora, decide sobre a finalidade e a forma de uso dos dados.', 'A ORVYN, na condição de operadora, trata os dados em nome da CONTRATANTE, conforme as suas instruções e apenas para executar o serviço (art. 39 da LGPD).']],
+        ['Dos dados tratados', [`Serão tratados os seguintes dados: ${ou(d.dados)}`, 'Dados sensíveis ou de crianças e adolescentes só serão tratados com ajuste prévio e por escrito.']],
+        ['Das obrigações da Orvyn', ['A ORVYN se compromete a:', ['usar os dados somente para o serviço contratado;', 'não vender os dados nem compartilhá-los, exceto com fornecedores necessários ao serviço, como hospedagem e banco de dados;', 'limitar o acesso a quem dele precise e proteger senhas e chaves;', 'adotar medidas técnicas e administrativas de segurança (art. 46 da LGPD);', 'auxiliar a CONTRATANTE no atendimento aos pedidos dos titulares.']]],
+        ['Das obrigações da contratante', ['A CONTRATANTE se compromete a:', ['coletar os dados com base legal adequada;', 'informar os titulares sobre o uso dos seus dados;', 'enviar à ORVYN apenas os dados necessários ao serviço.']]],
+        ['Dos incidentes de segurança', ['A ORVYN comunicará à CONTRATANTE, sem demora injustificada, os incidentes que envolvam os dados tratados, com as informações disponíveis sobre a sua natureza, os dados afetados e as medidas adotadas.', 'Cabe à CONTRATANTE, como controladora, avaliar a comunicação à Autoridade Nacional de Proteção de Dados e aos titulares (art. 48 da LGPD), com o apoio da ORVYN.']],
+        ['Dos fornecedores e da transferência internacional', ['Os fornecedores de hospedagem e banco de dados podem armazenar dados fora do Brasil. Nesse caso, a ORVYN buscará fornecedores que adotem padrões de proteção compatíveis com a LGPD.']],
+        ['Do término do tratamento', [`Encerrado o serviço, a ORVYN devolverá ou eliminará os dados em até ${ou(d.prazoDias, '30')} dias, salvo os que a lei obrigar a conservar.`]],
+        ['Das disposições finais', ['Este termo vigora enquanto houver tratamento de dados pela ORVYN em nome da CONTRATANTE.', ELETRONICA, foroFormal(a)]]
+      ];
+      return { titulo: 'Termo de privacidade e proteção de dados pessoais', blocos: [['h', 'IDENTIFICAÇÃO DAS PARTES'], partesFormais(d, a), ['p', 'Pelo presente instrumento, com fundamento na Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais, LGPD), as partes ajustam as condições seguintes.'], ...clausulas(c), ['p', 'Por estarem de acordo, as partes assinam este termo.'], fecho(d), assinaturas(d, false, 'CONTRATANTE')] };
+    }
+  };
+
+  /* ---------- prévia na tela: os mesmos blocos do PDF, em HTML ---------- */
+  const html = doc => {
+    const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), m = montar(doc);
+    const pares = v => `<dl class="pv-pares">${v.map(([k, t, g]) => `<div${g ? ' class="grande"' : ''}><dt>${e(k)}</dt><dd>${e(t)}</dd></div>`).join('')}</dl>`;
+    const f = {
+      h: v => `<h4>${e(v)}</h4>`, p: v => `<p>${e(v)}</p>`, nota: v => `<p class="pv-nota">${e(v)}</p>`, aviso: v => `<p class="pv-aviso">${e(v)}</p>`,
+      lista: v => `<ul>${v.map(i => `<li>${e(i)}</li>`).join('')}</ul>`, alineas: v => `<ol type="a">${v.map(i => `<li>${e(i)}</li>`).join('')}</ol>`,
+      kv: v => `<dl class="pv-kv">${v.map(([k, t]) => `<div><dt>${e(k)}</dt><dd>${e(t)}</dd></div>`).join('')}</dl>`, grade: pares, caixa: v => `<div class="pv-caixa">${pares(v)}</div>`, destaque: v => pares([[v[0], v[1], 1]]),
+      tab: v => `<div class="pv-tab"><table><thead><tr>${v.cols.map(c => `<th>${e(c[0])}</th>`).join('')}</tr></thead><tbody>${v.rows.map((r, n) => `<tr${n === v.marca ? ' class="on"' : ''}>${r.map(t => `<td>${e(t)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+      pix: () => '<p>O QR Code do Pix aparece no PDF.</p>', folha: () => '<hr>',
+      ass: v => `<div class="pv-ass">${v.filter(Boolean).map(([n, p, c]) => `<div><b>${e(n)}</b><span>${e(p)}</span>${c ? `<span>${e(c)}</span>` : ''}</div>`).join('')}</div>`
+    };
+    return `<div class="pv"><div class="pv-topo"><img src="logo.svg" alt="Orvyn"><span>${e(doc.numero || '')}<br>${dataBR(doc.data)}</span></div><div class="pv-corpo"><h3>${e(m.titulo)}</h3>${m.blocos.map(([t, v]) => f[t] ? f[t](v) : '').join('')}</div></div>`;
+  };
+
   /* documento ainda não assinado sai com as taxas atuais; o assinado mantém o texto que o cliente assinou */
   const comTaxas = d => d.status === 'assinado' || (d.ctx || {}).taxas ? d : { ...d, ctx: { ...d.ctx, taxas: ASAAS } };
-  const montar = doc => { const d = comTaxas(doc); return MODELOS[d.tipo](d, { ...PADROES, ...Object.fromEntries(Object.entries((d.ctx || {}).agencia || {}).filter(([, v]) => v !== '' && v != null)) }) };
+  const montar = doc => { const d = comTaxas(doc); return (d.modelo === 3 && FORMAIS[d.tipo] || MODELOS[d.tipo])(d, { ...PADROES, ...Object.fromEntries(Object.entries((d.ctx || {}).agencia || {}).filter(([, v]) => v !== '' && v != null)) }) };
 
   /* ---------- exemplos: tudo fictício, nada é salvo e o PDF sai com a marca "EXEMPLO" ---------- */
   const EX_BASE = {
-    exemplo: true, assina: 'ambos', data: '2026-03-10', cliNome: 'Cafeteria Aurora Ltda. (fictícia)', cliDoc: '00.000.000/0000-00', cliRep: 'Marina Exemplo', cliTel: '(00) 00000-0000', cliEmail: 'contato@exemplo.com', cliEnd: 'Rua das Flores, 123, Centro, Cidade Exemplo/PR',
+    exemplo: true, assina: 'ambos', cliTipo: 'pj', data: '2026-03-10', cliNome: 'Cafeteria Aurora Ltda. (fictícia)', cliDoc: '00.000.000/0000-00', cliRep: 'Marina Exemplo', cliTel: '(00) 00000-0000', cliEmail: 'contato@exemplo.com', cliEnd: 'Rua das Flores, 123, Centro, Cidade Exemplo/PR',
     ctx: { agencia: { razao: 'Orvyn', cidade: 'Cidade Exemplo/PR', foro: 'Cidade Exemplo/PR', email: 'agencia@exemplo.com' },
       socios: [{ nome: 'Sócio Exemplo Um', cpf: '000.000.000-00', endereco: 'Av. Modelo, 100', cidade: 'Cidade Exemplo/PR' }, { nome: 'Sócio Exemplo Dois', cpf: '000.000.000-00', endereco: 'Rua Modelo, 200', cidade: 'Cidade Exemplo/PR' }],
       pix: { tipo: 'aleatoria', chave: '00000000-0000-0000-0000-000000000000', titular: 'EXEMPLO NAO PAGAR', banco: 'Banco Exemplo', cidade: 'EXEMPLO' } }
   };
   const EX = {
     proposta: { data: '2026-03-02', validade: '2026-03-17', servico: 'Site para a cafeteria aparecer no Google, mostrar o cardápio no celular e receber pedidos pelo WhatsApp.', itens: [{ nome: 'Site institucional', desc: 'páginas de início, história e contato, com painel administrativo', qtd: 1, valor: 1500, mensal: 95 }, { nome: 'Cardápio digital com QR Code', desc: 'fácil de atualizar, com QR Code para as mesas', qtd: 1, valor: 400, mensal: 0 }], desconto: 100, entrada: '50', parcelas: '2', pagamento: TODAS, prazoDias: '30', revisoes: '2', extra: 'As fotos dos produtos serão enviadas pela cafeteria.' },
-    contrato: { modelo: 2, homologa: '30', manutDias: '30', parcelas: '2', opcionais: 'Criação de logotipo e identidade visual\nEdição de fotos e vídeos\nNovas páginas e funções depois da entrega', servico: 'criação de site institucional com cardápio digital e painel administrativo.', entregas: 'Página inicial, história e contato\nCardápio digital com QR Code para as mesas\nPainel para atualizar produtos e preços\nPublicação do site e orientação de uso', valor: 1800, entrada: '50', mensalidade: 95, diaVenc: '10', pagamento: TODAS, prazoDias: '30', revisoes: '2', portfolio: 'sim', extra: 'O CLIENTE enviará as fotos dos produtos em até 5 dias úteis após a assinatura.' },
+    contrato: { homologa: '30', manutDias: '30', parcelas: '2', opcionais: 'Criação de logotipo e identidade visual\nEdição de fotos e vídeos\nNovas páginas e funções depois da entrega', servico: 'criação de site institucional com cardápio digital e painel administrativo.', entregas: 'Página inicial, história e contato\nCardápio digital com QR Code para as mesas\nPainel para atualizar produtos e preços\nPublicação do site e orientação de uso', valor: 1800, entrada: '50', mensalidade: 95, diaVenc: '10', pagamento: TODAS, prazoDias: '30', revisoes: '2', portfolio: 'sim', extra: 'A CONTRATANTE enviará as fotos dos produtos em até 5 dias úteis após a assinatura.' },
     imagem: { servico: 'fotos e vídeos da cafeteria, nome, marca e depoimento em vídeo da representante.', finalidade: 'site, portfólio e redes sociais da Orvyn.', vigencia: '5 anos' },
-    entrega: { data: '2026-04-08', servico: 'site institucional com cardápio digital e painel administrativo.', entregas: 'Site publicado\nCardápio digital e arquivo do QR Code\nAcesso ao painel administrativo\nGuia rápido de uso', link: 'https://exemplo.com', garantia: '90', extra: 'As fotos de duas bebidas serão trocadas quando o CLIENTE enviar as novas.' },
+    entrega: { data: '2026-04-08', servico: 'site institucional com cardápio digital e painel administrativo.', entregas: 'Site publicado\nCardápio digital e arquivo do QR Code\nAcesso ao painel administrativo\nGuia rápido de uso', link: 'https://exemplo.com', garantia: '90', extra: 'As fotos de duas bebidas serão trocadas quando a CONTRATANTE enviar as novas.' },
     cancelamento: { data: '2026-03-25', servico: 'site institucional com cardápio digital e painel administrativo.', motivo: 'mudança de planos do cliente.', pedidoPor: 'cliente', pago: 900, devolver: 300, receber: 0, prazoDias: '10', entregas: 'Layout aprovado da página inicial\nTextos revisados' },
     privacidade: { servico: 'manutenção do site e do painel administrativo.', dados: 'Nome, telefone, e-mail e pedidos enviados pelos clientes da cafeteria pelo site.', prazoDias: '30' },
     cobranca: { pagamento: 'Pix', servico: 'entrada de 50% do site institucional com cardápio digital.', valor: 900, vencimento: '2026-03-15', extra: 'Após o pagamento, envie o comprovante pelo WhatsApp.' },
     recibo: { data: '2026-03-14', servico: 'entrada de 50% do site institucional com cardápio digital.', valor: 900, pagoEm: '2026-03-14', vencimento: '2026-03-15', pagamento: 'Pix' }
   };
-  const exemplo = tipo => ({ ...EX_BASE, ...EX[tipo], tipo, numero: 'EXEMPLO-' + TIPOS[tipo].sigla });
+  const exemplo = tipo => ({ ...EX_BASE, ...EX[tipo], tipo, ...(FORMAIS[tipo] ? { modelo: 3 } : {}), numero: 'EXEMPLO-' + TIPOS[tipo].sigla });
 
   /* ---------- PDF ---------- */
   const carregados = {};
@@ -427,6 +576,7 @@
       if (tipo === 'h') { cabe(16); y += 3; fonte(11, 'bold', ROXO); texto(v, E, L, 6) }
       else if (tipo === 'p') { fonte(10); texto(v, E, L); y += 2 }
       else if (tipo === 'lista') { fonte(10); v.forEach(i => { cabe(5); pdf.text('•', E + 2, y); texto(i, E + 7, L - 7) }); y += 2 }
+      else if (tipo === 'alineas') { fonte(10); v.forEach((i, n) => { cabe(5); pdf.text(String.fromCharCode(97 + n % 26) + ')', E + 2, y); texto(i, E + 8, L - 8) }); y += 2 }
       else if (tipo === 'kv') {
         v.forEach(([k, t]) => { fonte(10); const n = pdf.splitTextToSize(txt(t), L - 32).length; cabe(Math.min(n, 6) * 5); fonte(9, 'bold', MUT); pdf.text(txt(k), E, y); fonte(10); texto(t, E + 32, L - 32); y += 1.5 });
         pdf.setDrawColor(221, 216, 238); pdf.line(E, y - 1, E + L, y - 1); y += 6;
@@ -479,7 +629,7 @@
   };
   const nomeArq = d => semAcento(`${d.numero || TIPOS[d.tipo].sigla} ${d.cliNome || ''}`).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
   window.ORVYN_DOCS = {
-    TIPOS, PADROES, ASAAS, encargos, TODAS, totProp, forma, taxaDe, totalDe, chaveOk, exemplo, montar, extenso, pixCopiaECola, brl, nomeArq,
+    TIPOS, PADROES, ASAAS, encargos, TODAS, totProp, forma, taxaDe, totalDe, chaveOk, exemplo, montar, html, FORMAIS: Object.keys(FORMAIS), extenso, pixCopiaECola, brl, nomeArq,
     baixar: async d => (await gerar(d)).save(nomeArq(d)),
     arquivo: async d => new File([(await gerar(d)).output('blob')], nomeArq(d), { type: 'application/pdf' })
   };
